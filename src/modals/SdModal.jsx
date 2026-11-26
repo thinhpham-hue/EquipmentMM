@@ -1,6 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { getSdSpeed } from '../utils/Helpers';
+import { SD_CAPACITIES } from '../utils/constants';
 
-export default function SdModal({ modalType, setModalType, sdCardList, setSdCardList, supabase, showToast }) {
+export default function SdModal({ modalType, setModalType, sdCardList, setSdCardList, syncToDb, showToast }) {
   const [form, setForm] = useState({
     id: '',
     capacity: '128GB',
@@ -25,6 +28,12 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
       return;
     }
 
+    // Chức năng "Mượn thẻ tự động" xác định tốc độ (V30/V60...) qua mã thẻ, nên mã thẻ quay phải có tốc độ
+    if (form.isVideoCard && !getSdSpeed({ id: formattedId })) {
+      showToast('Mã thẻ quay phải chứa tốc độ, VD: MM-SD-128GB-V30-320', 'error');
+      return;
+    }
+
     const newCard = {
       id: formattedId,
       capacity: form.capacity,
@@ -38,14 +47,9 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
     // 1. Cập nhật State React ngay lập tức
     setSdCardList((prev) => [...prev, newCard]);
 
-    // 2. Đồng bộ lên Supabase
-    const { error } = await supabase.from('sd_cards').insert([newCard]);
-
-    if (error) {
-      console.error("Lỗi thêm thẻ nhớ:", error);
-      showToast("Lỗi đồng bộ dữ liệu với Supabase!", "error");
-    } else {
-      showToast(`Đã thêm thẻ nhớ ${formattedId} thành công!`, "success");
+    // 2. Đồng bộ lên Supabase (lỗi sẽ được báo và dữ liệu được tải lại). Giữ form mở nếu lỗi.
+    const ok = await syncToDb([supabase.from('sd_cards').insert([newCard])], `Đã thêm thẻ nhớ ${formattedId} thành công!`);
+    if (ok) {
       setModalType(null);
       setForm({ id: '', capacity: '128GB', isVideoCard: true, healthStatus: 'GOOD', note: '' });
     }
@@ -97,11 +101,11 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
                 onChange={(e) => setForm({ ...form, capacity: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
               >
-                <option value="128GB">128 GB</option>
-                <option value="256GB">256 GB</option>
-                <option value="512GB">512 GB</option>
-                <option value="32GB">32 GB (Audio)</option>
-                <option value="64GB">64 GB</option>
+                {SD_CAPACITIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
