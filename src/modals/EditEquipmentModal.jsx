@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { isAvailable, parseSubDevices, hasDuplicateSubIds } from '../utils/Helpers';
 import { HEALTH_STATUSES, FORM_INPUT_CLASS } from '../utils/constants';
 import { EquipmentModalShell, EquipmentFormFields } from './equipment/EquipmentFormParts';
+import EquipmentPhotos from '../components/EquipmentPhotos';
 
 // Sửa thiết bị: có thêm ô chọn Tình trạng và nút Xóa. Mã CODE không được sửa.
 // App mount lại component (key = id thiết bị) mỗi lần mở, nên form luôn lấy dữ liệu mới nhất của thiết bị.
@@ -29,10 +30,12 @@ export default function EditEquipmentModal({ item, onClose, setEquipmentList, sy
       currentProject: item.currentProject
     };
 
-    setEquipmentList((prev) => prev.map((i) => (i.id === item.id ? updatedItem : i)));
+    // Ảnh được lưu riêng ngay khi tải lên (EquipmentPhotos), nên giữ danh sách ảnh đang có
+    setEquipmentList((prev) => prev.map((i) => (i.id === item.id ? { ...updatedItem, photos: i.photos } : i)));
     onClose();
-    // Không gửi status/currentProject: tránh ghi đè lượt mượn của người khác vừa xảy ra
-    const { status: _status, currentProject: _currentProject, ...dbPatch } = updatedItem;
+    // Không gửi status/currentProject: tránh ghi đè lượt mượn của người khác vừa xảy ra.
+    // Không gửi photos: tránh ghi đè ảnh vừa tải lên bằng danh sách cũ trong form.
+    const { status: _status, currentProject: _currentProject, photos: _photos, ...dbPatch } = updatedItem;
     syncToDb([supabase.from('equipment').update(dbPatch).eq('id', item.id)], 'Lưu thiết bị thành công!');
   };
 
@@ -67,6 +70,8 @@ export default function EditEquipmentModal({ item, onClose, setEquipmentList, sy
         </button>
       }
     >
+      <EquipmentPhotos item={item} setEquipmentList={setEquipmentList} showToast={showToast} />
+
       <EquipmentFormFields form={form} setForm={setForm} idReadOnly>
         <div>
           <label className="block text-xs font-semibold text-slate-300 mb-1">Tình Trạng *</label>

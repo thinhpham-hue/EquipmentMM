@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { isAvailable, parseSubDevices, canBorrow } from '../../utils/Helpers';
 import { HEALTH_LABELS, healthTone, categoryLabel } from '../../utils/constants';
 import { startDrag, endDrag } from '../../utils/dragState';
+import { parsePhotos, photoUrl } from '../../utils/photos';
+import PhotoViewer from '../PhotoViewer';
 
 const TONE_ROW = {
   bad: 'border-rose-500/60 bg-rose-500/10 shadow-[inset_3px_0_0_#f43f5e]',
@@ -27,6 +29,7 @@ export default function EquipmentList({
 }) {
   const [collapsed, setCollapsed] = useState(new Set());
   const [expandedSubs, setExpandedSubs] = useState(new Set());
+  const [viewing, setViewing] = useState(null); // máy đang xem ảnh lớn
 
   const toggleIn = (setter, id) =>
     setter((prev) => {
@@ -67,6 +70,7 @@ export default function EquipmentList({
     const tone = healthTone(item.healthStatus);
     const selected = selectedIds.has(item.id);
     const subs = parseSubDevices(item.subDevices);
+    const photos = parsePhotos(item.photos);
     const subsOpen = expandedSubs.has(item.id);
     const reason = borrowed
       ? `Đang ở dự án ${getProjectName(item.currentProject)}`
@@ -102,6 +106,30 @@ export default function EquipmentList({
           >
             {selected && <i className="fa-solid fa-check"></i>}
           </button>
+
+          {photos.length > 0 && (
+            <button
+              type="button"
+              draggable={false}
+              onClick={() => setViewing(item)}
+              title={`Xem ${photos.length} ảnh`}
+              aria-label={`Xem ảnh ${item.name}`}
+              className="relative w-10 h-10 rounded-lg overflow-hidden border border-slate-700 bg-slate-950 flex-shrink-0 hover:border-blue-500"
+            >
+              <img
+                src={photoUrl(photos[0].thumb || photos[0].path)}
+                alt=""
+                loading="lazy"
+                draggable={false}
+                className="w-full h-full object-cover"
+              />
+              {photos.length > 1 && (
+                <span className="absolute bottom-0 right-0 px-1 rounded-tl text-[9px] font-bold bg-slate-950/85 text-white">
+                  {photos.length}
+                </span>
+              )}
+            </button>
+          )}
 
           <div className="min-w-0 flex-1">
             <div className="font-bold text-slate-100 text-[13px] truncate">{item.name}</div>
@@ -203,6 +231,15 @@ export default function EquipmentList({
           </div>
         );
       })}
+
+      {viewing && (
+        <PhotoViewer
+          photos={parsePhotos(viewing.photos)}
+          title={viewing.name}
+          subtitle={viewing.id}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </div>
   );
 }
