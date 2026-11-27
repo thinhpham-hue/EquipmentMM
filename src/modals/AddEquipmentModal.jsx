@@ -25,6 +25,8 @@ export default function AddEquipmentModal({ onClose, equipmentList, setEquipment
   const [brand, setBrand] = useState('');
   const [model, setModel] = useState('');
   const [qty, setQty] = useState(1);
+  // null = chưa sửa tay -> dùng tên tự điền
+  const [customName, setCustomName] = useState(null);
   const [subs, setSubs] = useState([]);
   const [saving, setSaving] = useState(false);
 
@@ -60,7 +62,12 @@ export default function AddEquipmentModal({ onClose, equipmentList, setEquipment
   const existingModel = modelOptions.find((m) => m.model === modelCode);
   // Tên thiết bị = Hãng + Model (hãng có sẵn thì dùng tên đầy đủ, VD: LUMIX -> Panasonic Lumix)
   const brandLabel = brandOptions.find((b) => b.code === brandCode)?.label || brand.trim();
-  const finalName = [brandLabel, model.trim().replace(/\s+/g, ' ')].filter(Boolean).join(' ');
+  // Tên gọi: model đã có thì lấy tên của máy cùng model (các máy giống nhau cùng tên),
+  // model mới thì ghép Hãng + Model. Người dùng sửa tay được.
+  const autoName = existingModel
+    ? existingModel.name
+    : [brandLabel, model.trim().replace(/\s+/g, ' ')].filter(Boolean).join(' ');
+  const finalName = (customName ?? autoName).trim();
 
   const startNum = prefix ? nextLocalNumber(equipmentList, prefix) : 0;
 
@@ -245,6 +252,33 @@ export default function AddEquipmentModal({ onClose, equipmentList, setEquipment
             className={inputClass}
           />
         </div>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label className="text-xs font-semibold text-slate-300">Tên gọi *</label>
+          {customName !== null && (
+            <button
+              type="button"
+              onClick={() => setCustomName(null)}
+              className="text-[10.5px] text-blue-400 hover:text-blue-300"
+            >
+              Dùng tên tự điền
+            </button>
+          )}
+        </div>
+        <input
+          type="text"
+          required
+          value={customName ?? autoName}
+          onChange={(e) => setCustomName(e.target.value)}
+          placeholder="Tự điền theo Hãng + Model, sửa nếu cần (VD: Sạc pin tiểu AA/AAA 4 khe)"
+          className={inputClass}
+        />
+        <p className="text-[10.5px] text-slate-500 mt-1">
+          {existingModel && customName === null ? 'Đang dùng tên của máy cùng model trong kho. ' : ''}
+          Tên chỉ để dễ nhận biết, không ảnh hưởng đến mã.
+        </p>
       </div>
 
       <div className="pt-2 border-t border-slate-800">
