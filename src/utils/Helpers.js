@@ -103,3 +103,31 @@ export const parseCardNumbers = (text) => {
     });
   return out;
 };
+
+// ---- Mã thiết bị theo quy tắc MM-LOẠI-HÃNG-MODEL-SỐ (docs/quy-tac-ma-thiet-bi.md) ----
+
+// Chữ in hoa, bỏ dấu tiếng Việt, chỉ giữ A-Z và 0-9. VD: "Lumix 24/105" -> "LUMIX24105"
+export const toCodePart = (text) =>
+  (text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'D')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+
+export const EQUIPMENT_ID_RE = /^MM-([A-Z]+)-([A-Z0-9]+)-([A-Z0-9]+)-(\d{2,})$/;
+
+// Tách mã theo quy tắc -> { cat, brand, model, num } hoặc null nếu là mã cũ
+export const parseEquipmentId = (id) => {
+  const m = EQUIPMENT_ID_RE.exec(id || '');
+  return m ? { cat: m[1], brand: m[2], model: m[3], num: parseInt(m[4], 10) } : null;
+};
+
+// Số kế tiếp ước tính trên máy (số chính thức do máy chủ cấp khi lưu)
+export const nextLocalNumber = (equipmentList, prefix) =>
+  equipmentList.reduce((max, e) => {
+    const p = parseEquipmentId(e.id);
+    return p && `MM-${p.cat}-${p.brand}-${p.model}` === prefix ? Math.max(max, p.num) : max;
+  }, 0) + 1;
+
+export const padNumber = (n) => String(n).padStart(2, '0');

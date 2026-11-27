@@ -535,7 +535,6 @@ export default function App() {
           onClose={() => setModalType(null)}
           equipmentList={equipmentList}
           setEquipmentList={setEquipmentList}
-          syncToDb={syncToDb}
           showToast={showToast}
         />
       )}

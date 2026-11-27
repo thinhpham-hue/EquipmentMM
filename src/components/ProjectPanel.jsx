@@ -281,7 +281,12 @@ export default function ProjectPanel({
                     >
                       <div className="min-w-0 flex-1">
                         <div className="font-bold text-[13px] text-slate-100 truncate">{eqInfo.get(i.id)?.name || i.name}</div>
-                        <div className="font-mono text-[10.5px] text-blue-400">{i.id}</div>
+                        <div className="font-mono text-[10.5px] text-blue-400">
+                          {i.id}
+                          {(eqInfo.get(i.id)?.legacyId || i.legacyId) && (
+                            <span className="text-slate-500 ml-1.5">cũ: {eqInfo.get(i.id)?.legacyId || i.legacyId}</span>
+                          )}
+                        </div>
                       </div>
                       {removeBtn([i.id], i.name)}
                     </div>

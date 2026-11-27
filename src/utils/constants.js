@@ -1,21 +1,70 @@
 // Danh sách danh mục thiết bị dùng chung cho: sắp xếp kho, bộ lọc, form thêm/sửa.
 // Thứ tự trong mảng = thứ tự ưu tiên khi sắp xếp.
 export const EQUIPMENT_CATEGORIES = [
-  { value: 'Camera', label: 'Camera' },
-  { value: 'Lens', label: 'Lens (Ống kính)' },
-  { value: 'Battery', label: 'Battery (Pin)' },
-  { value: 'Mic Wireless', label: 'Mic Wireless' },
-  { value: 'Mic', label: 'Mic (Microphone)' },
-  { value: 'Sound Recorder', label: 'Sound Recorder' },
-  { value: 'Lighting', label: 'Lighting (Đèn)' },
-  { value: 'Monitor', label: 'Monitor (Màn hình)' },
-  { value: 'Wireless Video', label: 'Wireless Video' },
-  { value: 'Gimbal', label: 'Gimbal & Grip' },
-  { value: 'Tripod', label: 'Tripod' },
-  { value: 'Slider', label: 'Slider' },
-  { value: 'Dock Charge', label: 'Dock Charge' },
-  { value: 'Filter', label: 'Filter & Phụ kiện' },
-  { value: 'CamLink', label: 'CamLink' }
+  { value: 'Camera', label: 'Camera', code: 'CAM' },
+  { value: 'Lens', label: 'Lens (Ống kính)', code: 'LENS' },
+  { value: 'Battery', label: 'Battery (Pin)', code: 'BATT' },
+  { value: 'Mic Wireless', label: 'Mic Wireless', code: 'WMIC' },
+  { value: 'Mic', label: 'Mic (Microphone)', code: 'MIC' },
+  { value: 'Sound Recorder', label: 'Sound Recorder', code: 'REC' },
+  { value: 'Lighting', label: 'Lighting (Đèn)', code: 'LIGHT' },
+  { value: 'Monitor', label: 'Monitor (Màn hình)', code: 'MON' },
+  { value: 'Wireless Video', label: 'Wireless Video', code: 'WVID' },
+  { value: 'Gimbal', label: 'Gimbal & Grip', code: 'GIMBAL' },
+  { value: 'Tripod', label: 'Tripod', code: 'TRIPOD' },
+  { value: 'Slider', label: 'Slider', code: 'SLIDER' },
+  { value: 'Dock Charge', label: 'Dock Charge', code: 'CHARGE' },
+  { value: 'Filter', label: 'Filter & Phụ kiện', code: 'FILTER' },
+  { value: 'CamLink', label: 'CamLink', code: 'LINK' }
+];
+
+export const categoryCode = (cat) => EQUIPMENT_CATEGORIES.find((c) => c.value === cat)?.code || '';
+
+// Mã hãng dùng trong mã thiết bị (xem docs/quy-tac-ma-thiet-bi.md). Hãng lấy theo chữ in trên máy.
+// Hãng chưa có trong danh sách vẫn gõ được, app tự chuyển thành chữ in hoa không dấu.
+export const BRANDS = [
+  { code: 'LUMIX', label: 'Panasonic Lumix' },
+  { code: 'PANASONIC', label: 'Panasonic' },
+  { code: 'SONY', label: 'Sony' },
+  { code: 'CANON', label: 'Canon' },
+  { code: 'NIKON', label: 'Nikon' },
+  { code: 'BMD', label: 'Blackmagic Design' },
+  { code: 'DJI', label: 'DJI' },
+  { code: 'RODE', label: 'RODE' },
+  { code: 'SENN', label: 'Sennheiser' },
+  { code: 'SHURE', label: 'Shure' },
+  { code: 'SENAL', label: 'Senal' },
+  { code: 'ZOOM', label: 'Zoom' },
+  { code: 'GODOX', label: 'Godox' },
+  { code: 'ZHIYUN', label: 'Zhiyun' },
+  { code: 'ULANZI', label: 'Ulanzi' },
+  { code: 'SMALLRIG', label: 'SmallRig' },
+  { code: 'BENRO', label: 'Benro' },
+  { code: 'LIBEC', label: 'Libec' },
+  { code: 'MBFOTO', label: 'MBFoto' },
+  { code: 'YCONION', label: 'YC Onion' },
+  { code: 'ACCSOON', label: 'Accsoon' },
+  { code: 'VILTROX', label: 'Viltrox' },
+  { code: 'FEELWORLD', label: 'Feelworld' },
+  { code: 'NEEWER', label: 'Neewer' },
+  { code: 'HAIDA', label: 'Haida' },
+  { code: 'ZGCINE', label: 'ZGCine' },
+  { code: 'ELGATO', label: 'Elgato' },
+  { code: 'KINGMA', label: 'KingMa' },
+  { code: 'POWEROWL', label: 'Powerowl' },
+  { code: 'RAVPOWER', label: 'RAVPower' },
+  { code: 'SANYO', label: 'Sanyo' },
+  { code: 'PISEN', label: 'Pisen' },
+  { code: 'OEM', label: 'Không rõ hãng' }
+];
+
+// Vai trò thiết bị con -> hậu tố mã. VD: MM-WMIC-RODE-PRO-01-TX1
+export const SUB_ROLES = [
+  { code: 'TX1', label: 'Bộ phát 1' },
+  { code: 'TX2', label: 'Bộ phát 2' },
+  { code: 'TX3', label: 'Bộ phát 3' },
+  { code: 'RX', label: 'Bộ thu' },
+  { code: 'RX2', label: 'Bộ thu 2' }
 ];
 
 const CATEGORY_ORDER = Object.fromEntries(EQUIPMENT_CATEGORIES.map((c, i) => [c.value, i + 1]));

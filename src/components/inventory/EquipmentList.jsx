@@ -107,6 +107,11 @@ export default function EquipmentList({
             <div className="font-bold text-slate-100 text-[13px] truncate">{item.name}</div>
             <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
               <span className="font-mono text-[10.5px] text-blue-400 font-semibold">{item.id}</span>
+              {item.legacyId && (
+                <span className="font-mono text-[10px] text-slate-500" title="Mã cũ trên nhãn">
+                  cũ: {item.legacyId}
+                </span>
+              )}
               {tone && (
                 <span className={`px-1.5 py-px rounded text-[10px] font-bold border ${TONE_CHIP[tone]}`}>
                   {HEALTH_LABELS[item.healthStatus]}

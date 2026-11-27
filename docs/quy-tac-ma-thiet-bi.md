@@ -67,7 +67,19 @@ Khi thêm danh mục mới, đặt một mã ngắn từ 3 đến 6 chữ và b�
 | Zhiyun | `ZHIYUN` | | YC Onion | `YCONION` |
 | Ulanzi | `ULANZI` | | Elgato | `ELGATO` |
 | SmallRig | `SMALLRIG` | | Không rõ hãng | `OEM` |
-| DJI | `DJI` | | | |
+| DJI | `DJI` | | Canon | `CANON` |
+| Nikon | `NIKON` | | Panasonic (không phải dòng Lumix) | `PANASONIC` |
+| Sanyo | `SANYO` | | KingMa | `KINGMA` |
+| RAVPower | `RAVPOWER` | | Powerowl | `POWEROWL` |
+| Pisen | `PISEN` | | | |
+
+Hãng lấy theo **chữ in trên máy**. Ví dụ ống kính in "LUMIX" thì ghi `LUMIX`, còn sạc pin tiểu in "Panasonic" thì ghi `PANASONIC`.
+
+**Dock sạc:** phần MODEL ghi **loại pin mà sạc dùng**, vì đó là thông tin cần biết khi mượn:
+- `AAAX4` / `AAAX8`: sạc pin tiểu AA/AAA 4 khe / 8 khe (chữ X in hoa, nghĩa là "x 4 khe")
+- `BLK22`: sạc đơn, `BLK22X2`: sạc đôi
+- `NPF`: pin NP-F550/750/970, `NPFV`: pin Sony NP-FV/FH/FP
+- Sạc có tên model riêng thì dùng tên đó, ví dụ `BQCC55`, `MH25A`.
 
 ## 4. Thiết bị con (bộ nhiều món)
 

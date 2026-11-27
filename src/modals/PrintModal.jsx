@@ -54,7 +54,10 @@ export default function PrintModal({ modalType, setModalType, activeProject }) {
                 activeProject.items.map((it, idx) => (
                   <tr key={it.id || idx} className="border-b border-slate-300">
                     <td className="border border-slate-300 p-2 text-center">{idx + 1}</td>
-                    <td className="border border-slate-300 p-2 font-mono font-bold text-slate-800">{it.id}</td>
+                    <td className="border border-slate-300 p-2 font-mono font-bold text-slate-800">
+                      {it.id}
+                      {it.legacyId && <div className="text-[10px] font-normal text-slate-500">Mã cũ: {it.legacyId}</div>}
+                    </td>
                     <td className="border border-slate-300 p-2 font-semibold">{it.name}</td>
                     <td className="border border-slate-300 p-2">
                       {it.itemType === 'SD_CARD' ? 'Thẻ Nhớ' : it.itemType === 'SD_PACK' ? 'Pack Thẻ' : 'Thiết Bị'}

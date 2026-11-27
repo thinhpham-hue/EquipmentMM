@@ -52,7 +52,11 @@ export default function InventoryPanel({
     return equipmentList.filter(
       (i) =>
         (category === 'ALL' || i.category === category) &&
-        (!term || i.name?.toLowerCase().includes(term) || i.id.toLowerCase().includes(term))
+        (!term ||
+          i.name?.toLowerCase().includes(term) ||
+          i.id.toLowerCase().includes(term) ||
+          // tìm được theo mã cũ đang dán trên nhãn
+          i.legacyId?.toLowerCase().includes(term))
     );
   }, [equipmentList, eqSearch, category]);
 

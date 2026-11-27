@@ -2,7 +2,7 @@ import React from 'react';
 import { EQUIPMENT_CATEGORIES, FORM_INPUT_CLASS as inputClass } from '../../utils/constants';
 
 // Khung modal dùng chung cho Thêm / Sửa thiết bị
-export function EquipmentModalShell({ title, onClose, onSubmit, children, footerLeft, submitLabel }) {
+export function EquipmentModalShell({ title, onClose, onSubmit, children, footerLeft, submitLabel, submitDisabled = false }) {
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
@@ -28,7 +28,8 @@ export function EquipmentModalShell({ title, onClose, onSubmit, children, footer
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white"
+                disabled={submitDisabled}
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {submitLabel}
               </button>
