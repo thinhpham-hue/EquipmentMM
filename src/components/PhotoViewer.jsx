@@ -8,22 +8,22 @@ export default function PhotoViewer({ photos, startIndex = 0, title, subtitle, o
   const photo = photos[Math.min(index, count - 1)];
 
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight') setIndex((i) => (i + 1) % count);
-      else if (e.key === 'ArrowLeft') setIndex((i) => (i - 1 + count) % count);
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+      else if (event.key === 'ArrowRight') setIndex((currentIndex) => (currentIndex + 1) % count);
+      else if (event.key === 'ArrowLeft') setIndex((currentIndex) => (currentIndex - 1 + count) % count);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [count, onClose]);
 
   if (!photo) return null;
-  const navBtn =
+  const navButtonClass =
     'absolute top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 text-white hover:bg-slate-800';
 
   return (
     <div className="fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-sm flex flex-col" onClick={onClose}>
-      <div className="flex items-center justify-between gap-3 px-4 py-3" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center justify-between gap-3 px-4 py-3" onClick={(event) => event.stopPropagation()}>
         <div className="min-w-0">
           <div className="font-bold text-white text-sm truncate">{title}</div>
           <div className="font-mono text-[11px] text-blue-400 truncate">
@@ -50,7 +50,7 @@ export default function PhotoViewer({ photos, startIndex = 0, title, subtitle, o
         <img
           src={photoUrl(photo.path)}
           alt={title}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
           className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
         />
         {count > 1 && (
@@ -58,22 +58,22 @@ export default function PhotoViewer({ photos, startIndex = 0, title, subtitle, o
             <button
               type="button"
               aria-label="Ảnh trước"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIndex((i) => (i - 1 + count) % count);
+              onClick={(event) => {
+                event.stopPropagation();
+                setIndex((currentIndex) => (currentIndex - 1 + count) % count);
               }}
-              className={`${navBtn} left-3`}
+              className={`${navButtonClass} left-3`}
             >
               <i className="fa-solid fa-chevron-left"></i>
             </button>
             <button
               type="button"
               aria-label="Ảnh sau"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIndex((i) => (i + 1) % count);
+              onClick={(event) => {
+                event.stopPropagation();
+                setIndex((currentIndex) => (currentIndex + 1) % count);
               }}
-              className={`${navBtn} right-3`}
+              className={`${navButtonClass} right-3`}
             >
               <i className="fa-solid fa-chevron-right"></i>
             </button>

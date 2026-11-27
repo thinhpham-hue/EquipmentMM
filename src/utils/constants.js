@@ -25,10 +25,10 @@ export const EQUIPMENT_CATEGORIES = [
   }
 ];
 
-export const categoryModelHint = (cat) =>
-  EQUIPMENT_CATEGORIES.find((c) => c.value === cat)?.modelHint || 'VD: S5 IIX, BLK22, RoadTrip';
+export const categoryModelHint = (category) =>
+  EQUIPMENT_CATEGORIES.find((option) => option.value === category)?.modelHint || 'VD: S5 IIX, BLK22, RoadTrip';
 
-export const categoryCode = (cat) => EQUIPMENT_CATEGORIES.find((c) => c.value === cat)?.code || '';
+export const categoryCode = (category) => EQUIPMENT_CATEGORIES.find((option) => option.value === category)?.code || '';
 
 // Mã hãng dùng trong mã thiết bị (xem docs/quy-tac-ma-thiet-bi.md). Hãng lấy theo chữ in trên máy.
 // Hãng chưa có trong danh sách vẫn gõ được, app tự chuyển thành chữ in hoa không dấu.
@@ -77,9 +77,9 @@ export const SUB_ROLES = [
   { code: 'RX2', label: 'Bộ thu 2' }
 ];
 
-const CATEGORY_ORDER = Object.fromEntries(EQUIPMENT_CATEGORIES.map((c, i) => [c.value, i + 1]));
+const CATEGORY_ORDER = Object.fromEntries(EQUIPMENT_CATEGORIES.map((option, index) => [option.value, index + 1]));
 
-export const getCategoryOrder = (cat) => CATEGORY_ORDER[cat] || 99;
+export const getCategoryOrder = (category) => CATEGORY_ORDER[category] || 99;
 
 export const SD_CAPACITIES = [
   { value: '32GB', label: '32 GB (Audio)' },
@@ -94,10 +94,14 @@ export const HEALTH_STATUSES = [
   { value: 'GOOD', label: 'Tốt (100%)' },
   { value: 'DAMAGED', label: 'Hư / Lỗi' },
   { value: 'MAINTENANCE', label: 'Bảo Hành' },
-  { value: 'INCOMPLETE', label: 'Thiếu Phụ Kiện' }
+  { value: 'INCOMPLETE', label: 'Thiếu Phụ Kiện' },
+  { value: 'LOST', label: 'Thất lạc' }
 ];
 
-export const EMPTY_EQ_FORM ={ id: '', category: 'Camera', name: '', healthStatus: 'GOOD', note: '', subDevices: [] };
+// Thẻ nhớ không có "thiếu phụ kiện"
+export const SD_HEALTH_STATUSES = HEALTH_STATUSES.filter((status) => status.value !== 'INCOMPLETE');
+
+export const EMPTY_EQUIPMENT_FORM ={ id: '', category: 'Camera', name: '', healthStatus: 'GOOD', note: '', subDevices: [] };
 
 export const FORM_INPUT_CLASS =
   'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500';
@@ -106,10 +110,11 @@ export const HEALTH_LABELS = {
   GOOD: 'Tốt',
   DAMAGED: 'Hư / Lỗi',
   MAINTENANCE: 'Bảo hành',
-  INCOMPLETE: 'Thiếu phụ kiện'
+  INCOMPLETE: 'Thiếu phụ kiện',
+  LOST: 'Thất lạc'
 };
 
-// Màu theo tình trạng: đỏ cho hư/lỗi, vàng cam cho bảo hành và thiếu phụ kiện
-export const healthTone = (h) => (!h || h === 'GOOD' ? null : h === 'DAMAGED' ? 'bad' : 'warn');
+// Màu theo tình trạng: đỏ cho hư/lỗi và thất lạc, vàng cam cho bảo hành và thiếu phụ kiện
+export const healthTone = (healthStatus) => (!healthStatus || healthStatus === 'GOOD' ? null : healthStatus === 'DAMAGED' || healthStatus === 'LOST' ? 'bad' : 'warn');
 
-export const categoryLabel = (cat) => EQUIPMENT_CATEGORIES.find((c) => c.value === cat)?.label || cat || 'Khác';
+export const categoryLabel = (category) => EQUIPMENT_CATEGORIES.find((option) => option.value === category)?.label || category || 'Khác';

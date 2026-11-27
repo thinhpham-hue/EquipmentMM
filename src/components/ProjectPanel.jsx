@@ -27,17 +27,17 @@ import ProjectPicker from './project/ProjectPicker';
 // Gom thẻ nhớ theo lô (tiền tố mã) và chia thành các dải số liên tiếp
 const groupSdByLot = (cards) => {
   const lots = {};
-  cards.forEach((c) => (lots[getGroupPrefix(c.id)] ||= []).push(c));
+  cards.forEach((card) => (lots[getGroupPrefix(card.id)] ||= []).push(card));
   return Object.entries(lots)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([leftPrefix], [rightPrefix]) => leftPrefix.localeCompare(rightPrefix))
     .map(([prefix, list]) => {
-      const byNum = new Map(list.map((c) => [getTrailingNumber(c.id), c.id]));
-      const ranges = numberRanges([...byNum.keys()]).map((r) => ({
-        label: rangeText(r),
-        ids: [...byNum.entries()].filter(([n]) => n >= r[0] && n <= r[1]).map(([, id]) => id)
+      const idByNumber = new Map(list.map((card) => [getTrailingNumber(card.id), card.id]));
+      const ranges = numberRanges([...idByNumber.keys()]).map((range) => ({
+        label: rangeText(range),
+        ids: [...idByNumber.entries()].filter(([cardNumber]) => cardNumber >= range[0] && cardNumber <= range[1]).map(([, id]) => id)
       }));
-      const cards = [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([num, id]) => ({ num, id }));
-      return { prefix, ids: list.map((c) => c.id), ranges, cards };
+      const sortedCards = [...idByNumber.entries()].sort((left, right) => left[0] - right[0]).map(([cardNumber, id]) => ({ number: cardNumber, id }));
+      return { prefix, ids: list.map((card) => card.id), ranges, cards: sortedCards };
     });
 };
 
@@ -48,7 +48,7 @@ export default function ProjectPanel({
   yearsList,
   activeProject,
   equipmentList,
-  onPick,
+  onSelectProject,
   onAddYear,
   onDropFromInventory,
   onUnassign,
@@ -59,48 +59,48 @@ export default function ProjectPanel({
 
   // Kéo xong (thả ở đâu hoặc hủy) -> tắt viền sáng của vùng thả
   useEffect(() => {
-    const off = () => setDropActive(false);
-    document.addEventListener('dragend', off);
-    document.addEventListener('drop', off);
+    const clearDropHighlight = () => setDropActive(false);
+    document.addEventListener('dragend', clearDropHighlight);
+    document.addEventListener('drop', clearDropHighlight);
     return () => {
-      document.removeEventListener('dragend', off);
-      document.removeEventListener('drop', off);
+      document.removeEventListener('dragend', clearDropHighlight);
+      document.removeEventListener('drop', clearDropHighlight);
     };
   }, []);
   const [openLots, setOpenLots] = useState(new Set());
-  const [sdSel, setSdSel] = useState(new Set());
+  const [selectedSdIds, setSelectedSdIds] = useState(new Set());
   const anchorRef = useRef(null);
   const menuRef = useRef(null);
 
   // Đổi dự án -> bỏ chọn thẻ
   useEffect(() => {
-    setSdSel(new Set());
+    setSelectedSdIds(new Set());
     anchorRef.current = null;
   }, [activeProject?.id]);
 
   useEffect(() => {
-    const close = (e) => menuRef.current && !menuRef.current.contains(e.target) && setMenuOpen(false);
+    const close = (event) => menuRef.current && !menuRef.current.contains(event.target) && setMenuOpen(false);
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
   const items = flattenProjectItems(activeProject?.items);
-  const borrowed = items.filter((i) => i.status === 'BORROWED');
-  const returned = items.filter((i) => i.status === 'RETURNED');
-  const borrowedEq = borrowed.filter((i) => i.itemType !== 'SD_CARD');
-  const borrowedSd = borrowed.filter((i) => i.itemType === 'SD_CARD');
+  const borrowed = items.filter((item) => item.status === 'BORROWED');
+  const returned = items.filter((item) => item.status === 'RETURNED');
+  const borrowedEquipment = borrowed.filter((item) => item.itemType !== 'SD_CARD');
+  const borrowedSd = borrowed.filter((item) => item.itemType === 'SD_CARD');
 
-  const eqInfo = new Map(equipmentList.map((e) => [e.id, e]));
-  const eqGroups = {};
-  borrowedEq.forEach((i) => {
-    const cat = eqInfo.get(i.id)?.category || 'Khác';
-    (eqGroups[cat] ||= []).push(i);
+  const equipmentById = new Map(equipmentList.map((equipment) => [equipment.id, equipment]));
+  const equipmentGroups = {};
+  borrowedEquipment.forEach((item) => {
+    const category = equipmentById.get(item.id)?.category || 'Khác';
+    (equipmentGroups[category] ||= []).push(item);
   });
-  const eqGroupKeys = Object.keys(eqGroups).sort((a, b) => getCategoryOrder(a) - getCategoryOrder(b));
+  const equipmentGroupKeys = Object.keys(equipmentGroups).sort((left, right) => getCategoryOrder(left) - getCategoryOrder(right));
   const sdLots = groupSdByLot(borrowedSd);
   // Chỉ giữ lựa chọn của những thẻ vẫn còn đang mượn
-  const borrowedSdIds = new Set(borrowedSd.map((c) => c.id));
-  const selected = new Set([...sdSel].filter((id) => borrowedSdIds.has(id)));
+  const borrowedSdIds = new Set(borrowedSd.map((card) => card.id));
+  const selected = new Set([...selectedSdIds].filter((id) => borrowedSdIds.has(id)));
 
   const toggleLot = (prefix) =>
     setOpenLots((prev) => {
@@ -110,31 +110,31 @@ export default function ProjectPanel({
       return next;
     });
 
-  const clickCard = (e, card, lot) => {
-    const anchor = anchorRef.current && lot.cards.find((c) => c.id === anchorRef.current);
+  const clickCard = (event, card, lot) => {
+    const anchor = anchorRef.current && lot.cards.find((lotCard) => lotCard.id === anchorRef.current);
     const next = new Set(selected);
-    if (e.shiftKey && anchor) {
-      const [lo, hi] = [anchor.num, card.num].sort((a, b) => a - b);
-      lot.cards.filter((c) => c.num >= lo && c.num <= hi).forEach((c) => next.add(c.id));
+    if (event.shiftKey && anchor) {
+      const [rangeStart, rangeEnd] = [anchor.number, card.number].sort((left, right) => left - right);
+      lot.cards.filter((lotCard) => lotCard.number >= rangeStart && lotCard.number <= rangeEnd).forEach((lotCard) => next.add(lotCard.id));
     } else if (next.has(card.id)) next.delete(card.id);
     else next.add(card.id);
-    setSdSel(next);
+    setSelectedSdIds(next);
     anchorRef.current = card.id;
   };
 
   // Kéo 1 ô đang chọn = kéo mọi thẻ đang chọn về kho; ô chưa chọn = chỉ thẻ đó
-  const dragCard = (e, card) => {
+  const dragCard = (event, card) => {
     const ids =
-      selected.has(card.id) && selected.size > 1 ? borrowedSd.filter((c) => selected.has(c.id)).map((c) => c.id) : [card.id];
-    dragBack(e, ids);
+      selected.has(card.id) && selected.size > 1 ? borrowedSd.filter((sdCard) => selected.has(sdCard.id)).map((sdCard) => sdCard.id) : [card.id];
+    dragBack(event, ids);
   };
 
-  const dragBack = (e, ids) => {
-    e.stopPropagation();
-    startDrag(e, 'out', { type: 'PROJECT_TO_POOL', itemIds: ids }, ids.length > 1 ? `${ids.length} món → về kho` : null);
+  const dragBack = (event, ids) => {
+    event.stopPropagation();
+    startDrag(event, 'out', { type: 'PROJECT_TO_POOL', itemIds: ids }, ids.length > 1 ? `${ids.length} món → về kho` : null);
   };
 
-  const removeBtn = (ids, label) => (
+  const removeButton = (ids, label) => (
     <button
       type="button"
       onClick={() => onUnassign(ids)}
@@ -146,7 +146,7 @@ export default function ProjectPanel({
     </button>
   );
 
-  const toolBtn = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 hover:text-white';
+  const toolButtonClass = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 hover:text-white';
 
   return (
     <section
@@ -159,7 +159,7 @@ export default function ProjectPanel({
             projectList={projectList}
             yearsList={yearsList}
             activeProject={activeProject}
-            onPick={onPick}
+            onSelectProject={onSelectProject}
             onAddYear={onAddYear}
           />
           <button
@@ -181,18 +181,18 @@ export default function ProjectPanel({
               >
                 {borrowed.length ? `Đang mượn ${borrowed.length} món` : 'Không có món nào đang mượn'}
               </span>
-              {borrowedEq.length > 0 && (
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300">{borrowedEq.length} thiết bị</span>
+              {borrowedEquipment.length > 0 && (
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300">{borrowedEquipment.length} thiết bị</span>
               )}
               {borrowedSd.length > 0 && (
                 <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/20 text-indigo-300">{borrowedSd.length} thẻ nhớ</span>
               )}
             </div>
             <div className="flex items-center gap-1.5">
-              <button type="button" onClick={() => setModalType('PROJECT_EDIT')} className={toolBtn}>
+              <button type="button" onClick={() => setModalType('PROJECT_EDIT')} className={toolButtonClass}>
                 Sửa
               </button>
-              <button type="button" onClick={() => setModalType('PRINT')} className={toolBtn}>
+              <button type="button" onClick={() => setModalType('PRINT')} className={toolButtonClass}>
                 In phiếu
               </button>
               <button
@@ -206,7 +206,7 @@ export default function ProjectPanel({
               <div className="relative" ref={menuRef}>
                 <button
                   type="button"
-                  onClick={() => setMenuOpen((o) => !o)}
+                  onClick={() => setMenuOpen((wasOpen) => !wasOpen)}
                   title="Thao tác khác"
                   aria-label="Thao tác khác"
                   className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs"
@@ -236,18 +236,18 @@ export default function ProjectPanel({
 
       <div className="flex-1 overflow-y-auto p-3 min-h-0">
         <div
-          onDragOver={(e) => {
+          onDragOver={(event) => {
             if (dragState.kind !== 'in') return;
-            e.preventDefault();
+            event.preventDefault();
             setDropActive(true);
           }}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setDropActive(false);
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setDropActive(false);
           }}
-          onDrop={(e) => {
+          onDrop={(event) => {
             setDropActive(false);
             if (dragState.kind !== 'in') return;
-            onDropFromInventory(e);
+            onDropFromInventory(event);
           }}
           className={`min-h-full rounded-xl border-2 border-dashed p-1 transition-all ${
             dropActive ? 'border-blue-500 bg-blue-500/5' : 'border-transparent'
@@ -265,30 +265,30 @@ export default function ProjectPanel({
             </div>
           ) : (
             <div className="space-y-1.5">
-              {eqGroupKeys.map((cat) => (
-                <div key={cat} className="space-y-1.5">
+              {equipmentGroupKeys.map((category) => (
+                <div key={category} className="space-y-1.5">
                   <div className="flex items-center gap-2 px-1 pt-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{categoryLabel(cat)}</span>
-                    <span className="px-1.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">{eqGroups[cat].length}</span>
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{categoryLabel(category)}</span>
+                    <span className="px-1.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">{equipmentGroups[category].length}</span>
                   </div>
-                  {eqGroups[cat].map((i) => (
+                  {equipmentGroups[category].map((item) => (
                     <div
-                      key={i.id}
+                      key={item.id}
                       draggable
-                      onDragStart={(e) => dragBack(e, [i.id])}
+                      onDragStart={(event) => dragBack(event, [item.id])}
                       onDragEnd={endDrag}
                       className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-slate-800 bg-slate-950/60 cursor-grab active:cursor-grabbing"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-[13px] text-slate-100 truncate">{eqInfo.get(i.id)?.name || i.name}</div>
+                        <div className="font-bold text-[13px] text-slate-100 truncate">{equipmentById.get(item.id)?.name || item.name}</div>
                         <div className="font-mono text-[10.5px] text-blue-400">
-                          {i.id}
-                          {(eqInfo.get(i.id)?.legacyId || i.legacyId) && (
-                            <span className="text-slate-500 ml-1.5">cũ: {eqInfo.get(i.id)?.legacyId || i.legacyId}</span>
+                          {item.id}
+                          {(equipmentById.get(item.id)?.legacyId || item.legacyId) && (
+                            <span className="text-slate-500 ml-1.5">cũ: {equipmentById.get(item.id)?.legacyId || item.legacyId}</span>
                           )}
                         </div>
                       </div>
-                      {removeBtn([i.id], i.name)}
+                      {removeButton([item.id], item.name)}
                     </div>
                   ))}
                 </div>
@@ -301,13 +301,13 @@ export default function ProjectPanel({
                     <span className="px-1.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300">{borrowedSd.length}</span>
                   </div>
                   {sdLots.map((lot) => {
-                    const open = openLots.has(lot.prefix);
-                    const lotSel = lot.cards.filter((c) => selected.has(c.id));
+                    const isOpen = openLots.has(lot.prefix);
+                    const lotSelection = lot.cards.filter((card) => selected.has(card.id));
                     return (
                       <div
                         key={lot.prefix}
                         draggable
-                        onDragStart={(e) => dragBack(e, lot.ids)}
+                        onDragStart={(event) => dragBack(event, lot.ids)}
                         onDragEnd={endDrag}
                         className="px-2.5 py-2 rounded-xl border border-slate-800 bg-slate-950/60 cursor-grab active:cursor-grabbing"
                       >
@@ -316,70 +316,70 @@ export default function ProjectPanel({
                             <button
                               type="button"
                               onClick={() => toggleLot(lot.prefix)}
-                              aria-expanded={open}
-                              title={open ? 'Thu gọn' : 'Xem từng số thẻ'}
+                              aria-expanded={isOpen}
+                              title={isOpen ? 'Thu gọn' : 'Xem từng số thẻ'}
                               className="flex items-center gap-1.5 text-left flex-wrap"
                             >
-                              <i className={`fa-solid fa-chevron-down text-[9px] text-slate-500 transition-transform ${open ? '' : '-rotate-90'}`}></i>
+                              <i className={`fa-solid fa-chevron-down text-[9px] text-slate-500 transition-transform ${isOpen ? '' : '-rotate-90'}`}></i>
                               <span className="font-mono font-bold text-[11.5px] text-slate-100">{lot.prefix}</span>
                               <span className="px-1.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300">{lot.ids.length} thẻ</span>
-                              {lotSel.length > 0 && (
-                                <span className="px-1.5 rounded text-[10px] font-bold bg-indigo-400 text-slate-950">chọn {lotSel.length}</span>
+                              {lotSelection.length > 0 && (
+                                <span className="px-1.5 rounded text-[10px] font-bold bg-indigo-400 text-slate-950">chọn {lotSelection.length}</span>
                               )}
                             </button>
-                            {!open && (
+                            {!isOpen && (
                               <div className="flex flex-wrap gap-1 mt-1.5">
-                                {lot.ranges.map((r) => (
+                                {lot.ranges.map((range) => (
                                   <span
-                                    key={r.ids[0]}
+                                    key={range.ids[0]}
                                     draggable
-                                    onDragStart={(e) => dragBack(e, r.ids)}
+                                    onDragStart={(event) => dragBack(event, range.ids)}
                                     onDragEnd={endDrag}
-                                    title={`Kéo về cột Kho để gỡ ${r.ids.length} thẻ này`}
+                                    title={`Kéo về cột Kho để gỡ ${range.ids.length} thẻ này`}
                                     className="px-2 py-0.5 rounded-md border border-indigo-500/35 bg-indigo-500/15 text-indigo-200 font-mono text-[10.5px] font-bold cursor-grab"
                                   >
-                                    {r.label}
+                                    {range.label}
                                   </span>
                                 ))}
                               </div>
                             )}
                           </div>
-                          {removeBtn(lot.ids, `cả lô ${lot.prefix}`)}
+                          {removeButton(lot.ids, `cả lô ${lot.prefix}`)}
                         </div>
 
-                        {open && (
+                        {isOpen && (
                           <div className="mt-2 space-y-2">
                             <div className="grid gap-1 grid-cols-[repeat(auto-fill,minmax(38px,1fr))]">
-                              {lot.cards.map((c) => {
-                                const on = selected.has(c.id);
+                              {lot.cards.map((card) => {
+                                const isSelected = selected.has(card.id);
                                 return (
                                   <button
-                                    key={c.id}
+                                    key={card.id}
                                     type="button"
                                     draggable
-                                    onDragStart={(e) => dragCard(e, c)}
+                                    onDragStart={(event) => dragCard(event, card)}
                                     onDragEnd={endDrag}
-                                    onClick={(e) => clickCard(e, c, lot)}
-                                    aria-pressed={on}
-                                    title={c.id}
+                                    onClick={(event) => clickCard(event, card, lot)}
+                                    aria-pressed={isSelected}
+                                    title={card.id}
                                     className={`h-7 rounded-md border font-mono text-[11px] font-bold cursor-grab transition-colors ${
-                                      on
+                                      isSelected
                                         ? 'bg-indigo-400 border-indigo-400 text-slate-950'
                                         : 'border-slate-700 bg-slate-900 text-indigo-200 hover:border-indigo-400'
                                     }`}
                                   >
-                                    {c.num}
+                                    {card.number}
                                   </button>
                                 );
                               })}
                             </div>
                             <div className="flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                              {lotSel.length > 0 ? (
+                              {lotSelection.length > 0 ? (
                                 <>
-                                  <strong className="text-slate-200">Đã chọn {lotSel.length} thẻ</strong>
+                                  <strong className="text-slate-200">Đã chọn {lotSelection.length} thẻ</strong>
                                   <button
                                     type="button"
-                                    onClick={() => setSdSel(new Set())}
+                                    onClick={() => setSelectedSdIds(new Set())}
                                     className="text-slate-400 hover:text-white hover:underline"
                                   >
                                     Bỏ chọn
@@ -388,12 +388,12 @@ export default function ProjectPanel({
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      onUnassign(lotSel.map((c) => c.id));
-                                      setSdSel(new Set());
+                                      onUnassign(lotSelection.map((card) => card.id));
+                                      setSelectedSdIds(new Set());
                                     }}
                                     className="px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-300 hover:bg-rose-500/15 font-bold"
                                   >
-                                    Gỡ {lotSel.length} thẻ khỏi dự án
+                                    Gỡ {lotSelection.length} thẻ khỏi dự án
                                   </button>
                                 </>
                               ) : (
@@ -421,47 +421,47 @@ export default function ProjectPanel({
               </summary>
               <div className="space-y-1 mt-1">
                 {returned
-                  .filter((i) => i.itemType !== 'SD_CARD')
-                  .map((i, idx) => {
-                    const tone = healthTone(i.returnHealth);
+                  .filter((item) => item.itemType !== 'SD_CARD')
+                  .map((item, index) => {
+                    const tone = healthTone(item.returnHealth);
                     return (
                       <div
-                        key={`${i.id}-${idx}`}
+                        key={`${item.id}-${index}`}
                         className={`px-2.5 py-1.5 rounded-lg border ${tone ? RETURN_TONE_ROW[tone] : 'border-slate-800/70'}`}
                       >
                         <div className="flex items-center gap-2">
                           <span className={`text-xs truncate flex-1 ${tone ? 'text-slate-100' : 'text-slate-400'}`}>
-                            {eqInfo.get(i.id)?.name || i.name}
+                            {equipmentById.get(item.id)?.name || item.name}
                           </span>
-                          <span className="font-mono text-[10.5px] text-slate-500">{i.id}</span>
-                          {returnChip(i)}
+                          <span className="font-mono text-[10.5px] text-slate-500">{item.id}</span>
+                          {returnChip(item)}
                         </div>
-                        {i.returnNote && <div className="text-[11px] text-slate-400 mt-0.5">{i.returnNote}</div>}
+                        {item.returnNote && <div className="text-[11px] text-slate-400 mt-0.5">{item.returnNote}</div>}
                       </div>
                     );
                   })}
-                {groupSdByLot(returned.filter((i) => i.itemType === 'SD_CARD')).map((lot) => {
-                  const bad = returned.filter(
-                    (i) => i.itemType === 'SD_CARD' && i.returnHealth && getGroupPrefix(i.id) === lot.prefix
+                {groupSdByLot(returned.filter((item) => item.itemType === 'SD_CARD')).map((lot) => {
+                  const damagedCards = returned.filter(
+                    (item) => item.itemType === 'SD_CARD' && item.returnHealth && getGroupPrefix(item.id) === lot.prefix
                   );
                   return (
                     <div
                       key={lot.prefix}
-                      className={`px-2.5 py-1.5 rounded-lg border text-xs ${bad.length ? RETURN_TONE_ROW.bad : 'border-slate-800/70'}`}
+                      className={`px-2.5 py-1.5 rounded-lg border text-xs ${damagedCards.length ? RETURN_TONE_ROW.bad : 'border-slate-800/70'}`}
                     >
                       <div>
                         <span className="font-mono text-slate-300">{lot.prefix}</span>
                         <span className="text-slate-500">
                           {' '}
-                          · {lot.ids.length} thẻ: {lot.ranges.map((r) => r.label).join(', ')}
+                          · {lot.ids.length} thẻ: {lot.ranges.map((range) => range.label).join(', ')}
                         </span>
                       </div>
-                      {bad.map((c) => (
-                        <div key={c.id} className="flex items-start gap-2 mt-1">
-                          <span className={`px-1.5 py-px rounded text-[10px] font-bold border whitespace-nowrap ${RETURN_TONE_CHIP[healthTone(c.returnHealth)]}`}>
-                            Thẻ {getTrailingNumber(c.id)} · {HEALTH_LABELS[c.returnHealth] || c.returnHealth}
+                      {damagedCards.map((card) => (
+                        <div key={card.id} className="flex items-start gap-2 mt-1">
+                          <span className={`px-1.5 py-px rounded text-[10px] font-bold border whitespace-nowrap ${RETURN_TONE_CHIP[healthTone(card.returnHealth)]}`}>
+                            Thẻ {getTrailingNumber(card.id)} · {HEALTH_LABELS[card.returnHealth] || card.returnHealth}
                           </span>
-                          {c.returnNote && <span className="text-[11px] text-slate-400">{c.returnNote}</span>}
+                          {card.returnNote && <span className="text-[11px] text-slate-400">{card.returnNote}</span>}
                         </div>
                       ))}
                     </div>

@@ -19,45 +19,45 @@ const SUB_RE = /^-(TX\d+|RX\d*|[A-Z0-9]+)$/;
 function parseCsv(text) {
   text = text.replace(/^﻿/, '');
   const firstLine = text.split(/\r?\n/, 1)[0];
-  const sep = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
+  const separator = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
   const rows = [];
   let row = [], cell = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index];
     if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') quoted = false;
-      else cell += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === sep) { row.push(cell); cell = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
+      if (character === '"' && text[index + 1] === '"') { cell += '"'; index++; }
+      else if (character === '"') quoted = false;
+      else cell += character;
+    } else if (character === '"') quoted = true;
+    else if (character === separator) { row.push(cell); cell = ''; }
+    else if (character === '\n' || character === '\r') {
+      if (character === '\r' && text[index + 1] === '\n') index++;
       row.push(cell); rows.push(row); row = []; cell = '';
-    } else cell += ch;
+    } else cell += character;
   }
   if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows.filter((r) => r.some((c) => c.trim()));
+  return rows.filter((csvRow) => csvRow.some((cellText) => cellText.trim()));
 }
 
 const rows = parseCsv(readFileSync(csvPath, 'utf8'));
-const header = rows.shift().map((h) => h.trim());
-const col = (name) => {
-  const i = header.indexOf(name);
-  if (i < 0) throw new Error(`Thiếu cột "${name}" trong ${csvPath}`);
-  return i;
+const header = rows.shift().map((heading) => heading.trim());
+const columnIndex = (name) => {
+  const index = header.indexOf(name);
+  if (index < 0) throw new Error(`Thiếu cột "${name}" trong ${csvPath}`);
+  return index;
 };
-const [cOld, cNew, cParent, cName] = [col('Mã cũ'), col('Mã mới'), col('Thuộc máy mẹ'), col('Tên thiết bị')];
+const [oldIdColumn, newIdColumn, parentColumn, nameColumn] = [columnIndex('Mã cũ'), columnIndex('Mã mới'), columnIndex('Thuộc máy mẹ'), columnIndex('Tên thiết bị')];
 
-// eqMap: mã máy cũ -> mã mới. subMap: mã thiết bị con cũ -> mã mới.
+// equipmentMap: mã máy cũ -> mã mới. subMap: mã thiết bị con cũ -> mã mới.
 // mergeMap: 1 MÁY cũ (mã bắt đầu bằng MM-) trở thành thiết bị con của 1 bộ, VD Accsoon T-1 + R-1
 //           gộp thành bộ CINEEYE2PRO-01 có -TX và -RX. nameMap: mã mới -> tên thiết bị theo bảng.
-const eqMap = {}, subMap = {}, mergeMap = {}, nameMap = {}, errors = [], seen = new Set();
-const cleanName = (s) => (s || '').replace(/^[\s└]+/, '').trim();
-for (const [n, r] of rows.entries()) {
-  const line = n + 2;
-  const oldId = (r[cOld] || '').trim();
-  const newId = (r[cNew] || '').trim().toUpperCase();
-  const parent = (r[cParent] || '').trim().toUpperCase();
+const equipmentMap = {}, subMap = {}, mergeMap = {}, nameMap = {}, errors = [], seen = new Set();
+const cleanName = (text) => (text || '').replace(/^[\s└]+/, '').trim();
+for (const [rowIndex, row] of rows.entries()) {
+  const line = rowIndex + 2;
+  const oldId = (row[oldIdColumn] || '').trim();
+  const newId = (row[newIdColumn] || '').trim().toUpperCase();
+  const parent = (row[parentColumn] || '').trim().toUpperCase();
   if (!oldId || !newId) { errors.push(`Dòng ${line}: thiếu mã cũ hoặc mã mới`); continue; }
   if (seen.has(newId)) errors.push(`Dòng ${line}: mã mới ${newId} bị trùng`);
   seen.add(newId);
@@ -66,19 +66,19 @@ for (const [n, r] of rows.entries()) {
     if (!MAIN_RE.test(parent)) errors.push(`Dòng ${line}: mã máy mẹ ${parent} sai quy tắc`);
     if (!newId.startsWith(parent) || !SUB_RE.test(newId.slice(parent.length)))
       errors.push(`Dòng ${line}: mã thiết bị con ${newId} phải là <mã máy mẹ>-TX1/-TX2/-RX`);
-    if (oldId.startsWith('MM-')) mergeMap[oldId] = { id: newId, parent, name: cleanName(r[cName]) };
+    if (oldId.startsWith('MM-')) mergeMap[oldId] = { id: newId, parent, name: cleanName(row[nameColumn]) };
     else subMap[oldId] = newId;
   } else {
     if (!MAIN_RE.test(newId)) errors.push(`Dòng ${line}: mã mới ${newId} sai quy tắc MM-LOẠI-HÃNG-MODEL-SỐ`);
-    eqMap[oldId] = newId;
-    if (cleanName(r[cName])) nameMap[newId] = cleanName(r[cName]);
+    equipmentMap[oldId] = newId;
+    if (cleanName(row[nameColumn])) nameMap[newId] = cleanName(row[nameColumn]);
   }
 }
 // Mã máy mẹ ở dòng thiết bị con phải là mã mới của 1 máy trong bảng
-const mainNew = new Set(Object.values(eqMap));
-rows.forEach((r, n) => {
-  const parent = (r[cParent] || '').trim().toUpperCase();
-  if (parent && !mainNew.has(parent)) errors.push(`Dòng ${n + 2}: máy mẹ ${parent} không có trong cột Mã mới`);
+const mainNewIds = new Set(Object.values(equipmentMap));
+rows.forEach((row, rowIndex) => {
+  const parent = (row[parentColumn] || '').trim().toUpperCase();
+  if (parent && !mainNewIds.has(parent)) errors.push(`Dòng ${rowIndex + 2}: máy mẹ ${parent} không có trong cột Mã mới`);
 });
 
 if (errors.length) {
@@ -86,7 +86,7 @@ if (errors.length) {
   process.exit(1);
 }
 
-const lit = (obj) => `'${JSON.stringify(obj).replace(/'/g, "''")}'::jsonb`;
+const jsonbLiteral = (object) => `'${JSON.stringify(object).replace(/'/g, "''")}'::jsonb`;
 
 const sql = `-- =====================================================================
 -- ĐỔI MÃ THIẾT BỊ CŨ SANG QUY TẮC MỚI
@@ -96,7 +96,7 @@ const sql = `-- ================================================================
 -- Chạy SAU file equipment_ids.sql. Cả khối chạy trong 1 transaction: lỗi ở đâu thì
 -- không có gì bị đổi. Chạy lại lần 2 cũng an toàn (máy đã đổi sẽ được bỏ qua).
 --
--- Đổi: ${Object.keys(eqMap).length} máy, ${Object.keys(subMap).length} thiết bị con, gộp ${Object.keys(mergeMap).length} máy vào bộ.
+-- Đổi: ${Object.keys(equipmentMap).length} máy, ${Object.keys(subMap).length} thiết bị con, gộp ${Object.keys(mergeMap).length} máy vào bộ.
 -- Tên thiết bị cũng được cập nhật theo cột "Tên thiết bị" trong bảng.
 -- Mã cũ được lưu vào cột "legacyId" (máy), "legacyId" trong thiết bị con và trong
 -- danh sách món của dự án, để vẫn tra được theo nhãn cũ.
@@ -106,10 +106,10 @@ alter table public.equipment add column if not exists "legacyId" text;
 
 do $$
 declare
-  m_eq  jsonb := ${lit(eqMap)};
-  m_sub jsonb := ${lit(subMap)};
-  m_merge jsonb := ${lit(mergeMap)};
-  m_name jsonb := ${lit(nameMap)};
+  m_eq  jsonb := ${jsonbLiteral(equipmentMap)};
+  m_sub jsonb := ${jsonbLiteral(subMap)};
+  m_merge jsonb := ${jsonbLiteral(mergeMap)};
+  m_name jsonb := ${jsonbLiteral(nameMap)};
   v_sub_type text;
   v_subs jsonb;
   v_health text;
@@ -235,16 +235,16 @@ notify pgrst, 'reload schema';
 
 // Số lớn nhất đã dành cho từng model -> giữ chỗ trong bộ đếm của hàm cấp mã
 const reserved = {};
-for (const id of Object.values(eqMap)) {
-  const m = /^(.*)-(\d+)$/.exec(id);
-  reserved[m[1]] = Math.max(reserved[m[1]] || 0, parseInt(m[2], 10));
+for (const id of Object.values(equipmentMap)) {
+  const match = /^(.*)-(\d+)$/.exec(id);
+  reserved[match[1]] = Math.max(reserved[match[1]] || 0, parseInt(match[2], 10));
 }
 const reserveSql =
   `insert into public.equipment_id_counters (prefix, last_number) values
 ` +
   Object.entries(reserved)
     .sort()
-    .map(([p, n]) => `  ('${p}', ${n})`)
+    .map(([prefix, lastNumber]) => `  ('${prefix}', ${lastNumber})`)
     .join(',\n') +
   `
 on conflict (prefix) do update set last_number = greatest(public.equipment_id_counters.last_number, excluded.last_number);`;
@@ -261,4 +261,4 @@ writeFileSync(idsPath, idsSql, 'utf8');
 writeFileSync(outPath, sql.replace("notify pgrst, 'reload schema';", `${reserveSql}
 
 notify pgrst, 'reload schema';`), 'utf8');
-console.log(`Đã sinh ${outPath}: ${Object.keys(eqMap).length} máy, ${Object.keys(subMap).length} thiết bị con.`);
+console.log(`Đã sinh ${outPath}: ${Object.keys(equipmentMap).length} máy, ${Object.keys(subMap).length} thiết bị con.`);

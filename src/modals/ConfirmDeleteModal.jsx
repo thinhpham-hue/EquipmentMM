@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function ConfirmDeleteModal({ modalType, setModalType, activeProject, handleExecuteDeleteProject }) {
+export default function ConfirmDeleteModal({ modalType, setModalType, activeProject, onConfirmDelete }) {
   if (modalType !== 'CONFIRM_DELETE') return null;
 
   return (
@@ -35,7 +35,7 @@ export default function ConfirmDeleteModal({ modalType, setModalType, activeProj
           </button>
           <button
             type="button"
-            onClick={handleExecuteDeleteProject}
+            onClick={onConfirmDelete}
             className="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/20 transition-all"
           >
             Xóa Dự Án

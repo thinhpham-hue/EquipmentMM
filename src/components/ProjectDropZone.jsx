@@ -3,12 +3,12 @@ import React, { useState } from 'react';
 export default function ProjectDropZone({ activeProject, onDropItem, onReturnItem }) {
   const [isDragOver, setIsDragOver] = useState(false);
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
+  const handleDragOver = (event) => {
+    event.preventDefault();
   };
 
-  const handleDragEnter = (e) => {
-    e.preventDefault();
+  const handleDragEnter = (event) => {
+    event.preventDefault();
     setIsDragOver(true);
   };
 
@@ -16,10 +16,10 @@ export default function ProjectDropZone({ activeProject, onDropItem, onReturnIte
     setIsDragOver(false);
   };
 
-  const handleDrop = (e) => {
-    e.preventDefault();
+  const handleDrop = (event) => {
+    event.preventDefault();
     setIsDragOver(false);
-    const rawData = e.dataTransfer.getData('text/plain');
+    const rawData = event.dataTransfer.getData('text/plain');
     if (rawData) {
       const payload = JSON.parse(rawData);
       onDropItem(payload);

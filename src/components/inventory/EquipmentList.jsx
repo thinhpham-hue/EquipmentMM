@@ -19,7 +19,7 @@ const TONE_CHIP = {
 export default function EquipmentList({
   items,
   equipmentList,
-  hideOut,
+  hideBorrowed,
   selectedIds,
   setSelectedIds,
   onAdd,
@@ -28,7 +28,7 @@ export default function EquipmentList({
   addTitle
 }) {
   const [collapsed, setCollapsed] = useState(new Set());
-  const [expandedSubs, setExpandedSubs] = useState(new Set());
+  const [expandedSubDevices, setExpandedSubDevices] = useState(new Set());
   const [viewing, setViewing] = useState(null); // máy đang xem ảnh lớn
 
   const toggleIn = (setter, id) =>
@@ -39,12 +39,12 @@ export default function EquipmentList({
       return next;
     });
 
-  const handleDragStart = (e, item) => {
+  const handleDragStart = (event, item) => {
     const ids =
       selectedIds.has(item.id) && selectedIds.size > 1
-        ? equipmentList.filter((i) => selectedIds.has(i.id)).map((i) => i.id)
+        ? equipmentList.filter((equipment) => selectedIds.has(equipment.id)).map((equipment) => equipment.id)
         : [item.id];
-    startDrag(e, 'in', { type: 'EQUIPMENT_TO_PROJECT', itemIds: ids }, ids.length > 1 ? `${ids.length} thiết bị → dự án` : null);
+    startDrag(event, 'in', { type: 'EQUIPMENT_TO_PROJECT', itemIds: ids }, ids.length > 1 ? `${ids.length} thiết bị → dự án` : null);
   };
 
   // Danh sách đã sắp xếp theo danh mục nên các máy cùng danh mục nằm liền nhau
@@ -69,9 +69,9 @@ export default function EquipmentList({
     const borrowed = !isAvailable(item.status);
     const tone = healthTone(item.healthStatus);
     const selected = selectedIds.has(item.id);
-    const subs = parseSubDevices(item.subDevices);
+    const subDevices = parseSubDevices(item.subDevices);
     const photos = parsePhotos(item.photos);
-    const subsOpen = expandedSubs.has(item.id);
+    const isSubListOpen = expandedSubDevices.has(item.id);
     const reason = borrowed
       ? `Đang ở dự án ${getProjectName(item.currentProject)}`
       : tone
@@ -82,10 +82,10 @@ export default function EquipmentList({
       <div
         key={item.id}
         draggable={usable}
-        onDragStart={(e) => handleDragStart(e, item)}
+        onDragStart={(event) => handleDragStart(event, item)}
         onDragEnd={endDrag}
-        onClick={(e) => {
-          if ((e.ctrlKey || e.metaKey) && usable) toggleIn(setSelectedIds, item.id);
+        onClick={(event) => {
+          if ((event.ctrlKey || event.metaKey) && usable) toggleIn(setSelectedIds, item.id);
         }}
         className={`rounded-xl border px-2.5 py-2 select-none transition-all ${
           tone ? TONE_ROW[tone] : 'border-slate-800 bg-slate-900 hover:border-slate-700'
@@ -150,14 +150,14 @@ export default function EquipmentList({
                   Ở: {getProjectName(item.currentProject)}
                 </span>
               )}
-              {subs.length > 0 && (
+              {subDevices.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => toggleIn(setExpandedSubs, item.id)}
+                  onClick={() => toggleIn(setExpandedSubDevices, item.id)}
                   className="px-1.5 py-px rounded text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30 hover:bg-blue-500/25"
-                  title={subsOpen ? 'Thu gọn phụ kiện' : 'Xem phụ kiện kèm theo'}
+                  title={isSubListOpen ? 'Thu gọn phụ kiện' : 'Xem phụ kiện kèm theo'}
                 >
-                  {subs.length} phụ kiện <i className={`fa-solid ${subsOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[8px]`}></i>
+                  {subDevices.length} phụ kiện <i className={`fa-solid ${isSubListOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[8px]`}></i>
                 </button>
               )}
             </div>
@@ -184,10 +184,10 @@ export default function EquipmentList({
           </button>
         </div>
 
-        {subsOpen && (
+        {isSubListOpen && (
           <div className="mt-2 pt-2 border-t border-slate-800 space-y-1 pl-6">
-            {subs.map((sub, idx) => (
-              <div key={sub.id || idx} className="flex items-center justify-between text-xs bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+            {subDevices.map((sub, subIndex) => (
+              <div key={sub.id || subIndex} className="flex items-center justify-between text-xs bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
                 <span className="text-slate-200 truncate">{sub.name}</span>
                 <span className="text-blue-400 font-mono text-[10.5px]">{sub.id}</span>
               </div>
@@ -201,29 +201,29 @@ export default function EquipmentList({
   return (
     <div className="space-y-2">
       {groups.map((group) => {
-        const open = !collapsed.has(group.key);
-        const avail = group.items.filter(canBorrow).length;
-        const shown = hideOut ? group.items.filter((i) => isAvailable(i.status)) : group.items;
+        const isOpen = !collapsed.has(group.key);
+        const availableCount = group.items.filter(canBorrow).length;
+        const shown = hideBorrowed ? group.items.filter((equipment) => isAvailable(equipment.status)) : group.items;
         return (
           <div key={group.key}>
             <button
               type="button"
               onClick={() => toggleIn(setCollapsed, group.key)}
-              aria-expanded={open}
+              aria-expanded={isOpen}
               className="w-full flex items-center gap-2 px-1 py-1.5 text-left"
             >
-              <i className={`fa-solid fa-chevron-down text-[9px] text-slate-500 transition-transform ${open ? '' : '-rotate-90'}`}></i>
+              <i className={`fa-solid fa-chevron-down text-[9px] text-slate-500 transition-transform ${isOpen ? '' : '-rotate-90'}`}></i>
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-200">{categoryLabel(group.key)}</span>
               <span
                 className={`px-1.5 rounded-full text-[10px] font-mono font-bold ${
-                  avail === 0 ? 'bg-amber-400/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
+                  availableCount === 0 ? 'bg-amber-400/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
                 }`}
                 title="Sẵn sàng cho mượn / tổng"
               >
-                {avail}/{group.items.length}
+                {availableCount}/{group.items.length}
               </span>
             </button>
-            {open && (
+            {isOpen && (
               <div className="space-y-1.5">
                 {shown.length ? shown.map(renderRow) : <div className="text-[11px] text-slate-500 px-1">Tất cả đang ở dự án.</div>}
               </div>

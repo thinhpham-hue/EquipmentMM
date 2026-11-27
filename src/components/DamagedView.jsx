@@ -1,5 +1,5 @@
 import React from 'react';
-import { isHealthy, isAvailable } from '../utils/Helpers';
+import { isHealthy, isAvailable, getGroupPrefix } from '../utils/Helpers';
 import { HEALTH_LABELS, healthTone, categoryLabel } from '../utils/constants';
 
 const TONE_CHIP = {
@@ -8,10 +8,10 @@ const TONE_CHIP = {
 };
 
 // Trang Hư hỏng: thiết bị và thẻ nhớ không ở tình trạng Tốt. Các món này không kéo vào dự án được.
-export default function DamagedView({ equipmentList, sdCardList, onFixed, onEditEquipment, getProjectName }) {
+export default function DamagedView({ equipmentList, sdCardList, onFixed, onEditEquipment, onSdStatus, getProjectName }) {
   const rows = [
-    ...equipmentList.filter((e) => !isHealthy(e)).map((e) => ({ kind: 'eq', item: e, name: e.name, cat: categoryLabel(e.category) })),
-    ...sdCardList.filter((c) => !isHealthy(c)).map((c) => ({ kind: 'sd', item: c, name: `Thẻ nhớ ${c.capacity || ''}`.trim(), cat: 'Thẻ nhớ' }))
+    ...equipmentList.filter((equipment) => !isHealthy(equipment)).map((equipment) => ({ kind: 'equipment', item: equipment, name: equipment.name, categoryText: categoryLabel(equipment.category) })),
+    ...sdCardList.filter((card) => !isHealthy(card)).map((card) => ({ kind: 'sdCard', item: card, name: `Thẻ nhớ ${card.capacity || ''}`.trim(), categoryText: 'Thẻ nhớ' }))
   ];
 
   return (
@@ -39,7 +39,7 @@ export default function DamagedView({ equipmentList, sdCardList, onFixed, onEdit
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ kind, item, name, cat }) => {
+              {rows.map(({ kind, item, name, categoryText }) => {
                 const tone = healthTone(item.healthStatus);
                 return (
                   <tr key={`${kind}-${item.id}`} className="border-t border-slate-800 align-middle">
@@ -52,7 +52,7 @@ export default function DamagedView({ equipmentList, sdCardList, onFixed, onEdit
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-2.5 text-slate-300 whitespace-nowrap">{cat}</td>
+                    <td className="px-2 py-2.5 text-slate-300 whitespace-nowrap">{categoryText}</td>
                     <td className="px-2 py-2.5">
                       <span className={`px-1.5 py-px rounded text-[10px] font-bold border whitespace-nowrap ${TONE_CHIP[tone]}`}>
                         {HEALTH_LABELS[item.healthStatus] || item.healthStatus}
@@ -60,10 +60,10 @@ export default function DamagedView({ equipmentList, sdCardList, onFixed, onEdit
                     </td>
                     <td className="px-2 py-2.5 text-slate-400 min-w-[200px]">{item.note || '—'}</td>
                     <td className="px-2 py-2.5 text-right whitespace-nowrap">
-                      {kind === 'eq' && (
+                      {(kind === 'equipment' || onSdStatus) && (
                         <button
                           type="button"
-                          onClick={() => onEditEquipment(item)}
+                          onClick={() => (kind === 'equipment' ? onEditEquipment(item) : onSdStatus(getGroupPrefix(item.id), [item.id]))}
                           className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white mr-1.5"
                         >
                           Sửa
@@ -74,7 +74,7 @@ export default function DamagedView({ equipmentList, sdCardList, onFixed, onEdit
                         onClick={() => onFixed(kind, item)}
                         className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold hover:bg-emerald-500 hover:text-emerald-950"
                       >
-                        Đã sửa xong
+                        {item.healthStatus === 'LOST' ? 'Đã tìm thấy' : 'Đã sửa xong'}
                       </button>
                     </td>
                   </tr>

@@ -15,8 +15,8 @@ export default function EditEquipmentModal({ item, onClose, setEquipmentList, sy
     subDevices: parseSubDevices(item.subDevices)
   }));
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = (event) => {
+    event.preventDefault();
     if (hasDuplicateSubIds(form.subDevices)) {
       showToast('Mã thiết bị con bị trùng!', 'error');
       return;
@@ -31,7 +31,7 @@ export default function EditEquipmentModal({ item, onClose, setEquipmentList, sy
     };
 
     // Ảnh được lưu riêng ngay khi tải lên (EquipmentPhotos), nên giữ danh sách ảnh đang có
-    setEquipmentList((prev) => prev.map((i) => (i.id === item.id ? { ...updatedItem, photos: i.photos } : i)));
+    setEquipmentList((prev) => prev.map((equipment) => (equipment.id === item.id ? { ...updatedItem, photos: equipment.photos } : equipment)));
     onClose();
     // Không gửi status/currentProject: tránh ghi đè lượt mượn của người khác vừa xảy ra.
     // Không gửi photos: tránh ghi đè ảnh vừa tải lên bằng danh sách cũ trong form.
@@ -49,7 +49,7 @@ export default function EditEquipmentModal({ item, onClose, setEquipmentList, sy
     }
     if (!confirm(`Xóa vĩnh viễn thiết bị ${item.name} (${item.id})? Hành động này không thể hoàn tác.`)) return;
 
-    setEquipmentList((prev) => prev.filter((i) => i.id !== item.id));
+    setEquipmentList((prev) => prev.filter((equipment) => equipment.id !== item.id));
     onClose();
     syncToDb([supabase.from('equipment').delete().eq('id', item.id)], 'Đã xóa thiết bị!');
   };
@@ -77,12 +77,12 @@ export default function EditEquipmentModal({ item, onClose, setEquipmentList, sy
           <label className="block text-xs font-semibold text-slate-300 mb-1">Tình Trạng *</label>
           <select
             value={form.healthStatus}
-            onChange={(e) => setForm((prev) => ({ ...prev, healthStatus: e.target.value }))}
+            onChange={(event) => setForm((prev) => ({ ...prev, healthStatus: event.target.value }))}
             className={FORM_INPUT_CLASS}
           >
-            {HEALTH_STATUSES.map((h) => (
-              <option key={h.value} value={h.value}>
-                {h.label}
+            {HEALTH_STATUSES.map((healthOption) => (
+              <option key={healthOption.value} value={healthOption.value}>
+                {healthOption.label}
               </option>
             ))}
           </select>

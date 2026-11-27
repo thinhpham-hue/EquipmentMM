@@ -8,9 +8,9 @@ import SdGrid from './SdGrid';
 // Tóm tắt thẻ đang chọn: "128GB-V30: 25, 28, 35 ➔ 39 · 32GB-AUDIO: 5"
 const summarizeCards = (cards) => {
   const byPrefix = {};
-  cards.forEach((c) => (byPrefix[getGroupPrefix(c.id)] ||= []).push(getTrailingNumber(c.id)));
+  cards.forEach((card) => (byPrefix[getGroupPrefix(card.id)] ||= []).push(getTrailingNumber(card.id)));
   return Object.entries(byPrefix)
-    .map(([prefix, nums]) => `${prefix.replace(/^MM-SD-/, '')}: ${numberRanges(nums).map(rangeText).join(', ')}`)
+    .map(([prefix, cardNumbers]) => `${prefix.replace(/^MM-SD-/, '')}: ${numberRanges(cardNumbers).map(rangeText).join(', ')}`)
     .join(' · ');
 };
 
@@ -27,52 +27,53 @@ export default function InventoryPanel({
   onBorrow,
   onDropFromProject,
   onEditEquipment,
+  onSdStatus,
   getProjectName
 }) {
-  const [tab, setTab] = useState('eq');
-  const [eqSearch, setEqSearch] = useState('');
+  const [tab, setTab] = useState('equipment');
+  const [equipmentSearch, setEquipmentSearch] = useState('');
   const [category, setCategory] = useState('ALL');
   const [sdSearch, setSdSearch] = useState('');
-  const [hideOut, setHideOut] = useState(false);
+  const [hideBorrowed, setHideBorrowed] = useState(false);
   const [dropActive, setDropActive] = useState(false);
 
   // Kéo xong (thả ở đâu hoặc hủy) -> tắt viền sáng của vùng thả
   useEffect(() => {
-    const off = () => setDropActive(false);
-    document.addEventListener('dragend', off);
-    document.addEventListener('drop', off);
+    const clearDropActive = () => setDropActive(false);
+    document.addEventListener('dragend', clearDropActive);
+    document.addEventListener('drop', clearDropActive);
     return () => {
-      document.removeEventListener('dragend', off);
-      document.removeEventListener('drop', off);
+      document.removeEventListener('dragend', clearDropActive);
+      document.removeEventListener('drop', clearDropActive);
     };
   }, []);
 
   const filteredEquipment = useMemo(() => {
-    const term = eqSearch.trim().toLowerCase();
+    const term = equipmentSearch.trim().toLowerCase();
     return equipmentList.filter(
-      (i) =>
-        (category === 'ALL' || i.category === category) &&
+      (item) =>
+        (category === 'ALL' || item.category === category) &&
         (!term ||
-          i.name?.toLowerCase().includes(term) ||
-          i.id.toLowerCase().includes(term) ||
+          item.name?.toLowerCase().includes(term) ||
+          item.id.toLowerCase().includes(term) ||
           // tìm được theo mã cũ đang dán trên nhãn
-          i.legacyId?.toLowerCase().includes(term))
+          item.legacyId?.toLowerCase().includes(term))
     );
-  }, [equipmentList, eqSearch, category]);
+  }, [equipmentList, equipmentSearch, category]);
 
   const filteredCards = useMemo(() => {
     const term = sdSearch.trim().toLowerCase();
-    return term ? sdCardList.filter((c) => c.id.toLowerCase().includes(term) || c.note?.toLowerCase().includes(term)) : sdCardList;
+    return term ? sdCardList.filter((card) => card.id.toLowerCase().includes(term) || card.note?.toLowerCase().includes(term)) : sdCardList;
   }, [sdCardList, sdSearch]);
 
   const outCount =
-    tab === 'eq' ? equipmentList.filter((i) => !isAvailable(i.status)).length : sdCardList.filter((c) => !isAvailable(c.status)).length;
+    tab === 'equipment' ? equipmentList.filter((item) => !isAvailable(item.status)).length : sdCardList.filter((card) => !isAvailable(card.status)).length;
 
   const projectName = activeProject?.name || 'dự án';
-  const selectedCards = sdCardList.filter((c) => selectedSdIds.has(c.id));
+  const selectedCards = sdCardList.filter((card) => selectedSdIds.has(card.id));
 
   const footer =
-    tab === 'eq' ? (
+    tab === 'equipment' ? (
       selectedEquipmentIds.size > 0 ? (
         <>
           <strong className="text-slate-100">Đã chọn {selectedEquipmentIds.size}</strong>
@@ -108,7 +109,7 @@ export default function InventoryPanel({
         <button
           type="button"
           disabled={!activeProject}
-          onClick={() => onBorrow([], selectedCards.map((c) => c.id))}
+          onClick={() => onBorrow([], selectedCards.map((card) => card.id))}
           className="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-bold disabled:opacity-40"
         >
           Thêm {selectedCards.length} thẻ vào {projectName} →
@@ -123,18 +124,18 @@ export default function InventoryPanel({
   return (
     <section
       aria-label="Kho"
-      onDragOver={(e) => {
+      onDragOver={(event) => {
         if (dragState.kind !== 'out') return;
-        e.preventDefault();
+        event.preventDefault();
         setDropActive(true);
       }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setDropActive(false);
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setDropActive(false);
       }}
-      onDrop={(e) => {
+      onDrop={(event) => {
         setDropActive(false);
         if (dragState.kind !== 'out') return;
-        onDropFromProject(e);
+        onDropFromProject(event);
       }}
       className={`bg-slate-900 border rounded-2xl flex flex-col min-h-0 min-w-0 overflow-hidden transition-all ${
         dropActive ? 'border-emerald-500 ring-2 ring-emerald-500/40' : 'border-slate-800'
@@ -144,14 +145,14 @@ export default function InventoryPanel({
         <div className="flex items-center justify-between">
           <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">Kho</h2>
           <span className="text-[11px] text-slate-500">
-            {outCount} {tab === 'eq' ? 'thiết bị' : 'thẻ'} đang ở dự án
+            {outCount} {tab === 'equipment' ? 'thiết bị' : 'thẻ'} đang ở dự án
           </span>
         </div>
 
         <div className="flex gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" role="tablist">
           {[
-            ['eq', `Thiết bị · ${equipmentList.length}`],
-            ['sd', `Thẻ nhớ · ${sdCardList.length}`]
+            ['equipment', `Thiết bị · ${equipmentList.length}`],
+            ['sdCard', `Thẻ nhớ · ${sdCardList.length}`]
           ].map(([key, label]) => (
             <button
               key={key}
@@ -168,23 +169,23 @@ export default function InventoryPanel({
         </div>
 
         <div className="flex gap-2">
-          {tab === 'eq' ? (
+          {tab === 'equipment' ? (
             <>
               <input
-                value={eqSearch}
-                onChange={(e) => setEqSearch(e.target.value)}
+                value={equipmentSearch}
+                onChange={(event) => setEquipmentSearch(event.target.value)}
                 placeholder="Tìm tên, mã thiết bị…"
                 className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500"
               />
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(event) => setCategory(event.target.value)}
                 className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-blue-500"
               >
                 <option value="ALL">Mọi danh mục</option>
-                {EQUIPMENT_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
+                {EQUIPMENT_CATEGORIES.map((categoryOption) => (
+                  <option key={categoryOption.value} value={categoryOption.value}>
+                    {categoryOption.label}
                   </option>
                 ))}
               </select>
@@ -192,7 +193,7 @@ export default function InventoryPanel({
           ) : (
             <input
               value={sdSearch}
-              onChange={(e) => setSdSearch(e.target.value)}
+              onChange={(event) => setSdSearch(event.target.value)}
               placeholder="Tìm mã thẻ, ghi chú…"
               className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
             />
@@ -200,17 +201,17 @@ export default function InventoryPanel({
         </div>
 
         <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none w-fit">
-          <input type="checkbox" checked={hideOut} onChange={(e) => setHideOut(e.target.checked)} className="accent-blue-600" />
+          <input type="checkbox" checked={hideBorrowed} onChange={(event) => setHideBorrowed(event.target.checked)} className="accent-blue-600" />
           Ẩn món đang ở dự án khác
         </label>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 min-h-0">
-        {tab === 'eq' ? (
+        {tab === 'equipment' ? (
           <EquipmentList
             items={filteredEquipment}
             equipmentList={equipmentList}
-            hideOut={hideOut}
+            hideBorrowed={hideBorrowed}
             selectedIds={selectedEquipmentIds}
             setSelectedIds={setSelectedEquipmentIds}
             onAdd={(ids) => onBorrow(ids, [])}
@@ -221,9 +222,10 @@ export default function InventoryPanel({
         ) : (
           <SdGrid
             cards={filteredCards}
-            hideOut={hideOut}
+            hideBorrowed={hideBorrowed}
             selectedIds={selectedSdIds}
             setSelectedIds={setSelectedSdIds}
+            onEditStatus={onSdStatus}
             getProjectName={getProjectName}
           />
         )}

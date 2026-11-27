@@ -8,7 +8,7 @@ const FULL_SIDE = 1600; // cạnh dài ảnh lớn: đủ đọc nhãn, ~150-250
 const THUMB_SIDE = 320; // ảnh nhỏ cho danh sách kho, ~10-20 KB
 
 export const parsePhotos = (photos) => {
-  if (Array.isArray(photos)) return photos.filter((p) => p && p.path);
+  if (Array.isArray(photos)) return photos.filter((photo) => photo && photo.path);
   if (typeof photos === 'string') {
     try {
       return parsePhotos(JSON.parse(photos));
@@ -32,32 +32,32 @@ async function loadBitmap(file) {
   }
   const url = URL.createObjectURL(file);
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    return img;
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
 function toBlob(source, maxSide, quality) {
-  const w = source.width;
-  const h = source.height;
-  const scale = Math.min(1, maxSide / Math.max(w, h));
+  const width = source.width;
+  const height = source.height;
+  const scale = Math.min(1, maxSide / Math.max(width, height));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(w * scale);
-  canvas.height = Math.round(h * scale);
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext('2d');
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => {
         if (!blob) return reject(new Error('Không nén được ảnh'));
         if (blob.type === 'image/webp') return resolve(blob);
         // Trình duyệt không xuất được WebP -> JPEG
-        canvas.toBlob((jpg) => (jpg ? resolve(jpg) : reject(new Error('Không nén được ảnh'))), 'image/jpeg', quality);
+        canvas.toBlob((jpegBlob) => (jpegBlob ? resolve(jpegBlob) : reject(new Error('Không nén được ảnh'))), 'image/jpeg', quality);
       },
       'image/webp',
       quality
@@ -65,7 +65,7 @@ function toBlob(source, maxSide, quality) {
   );
 }
 
-const extOf = (blob) => (blob.type === 'image/webp' ? 'webp' : 'jpg');
+const extensionOf = (blob) => (blob.type === 'image/webp' ? 'webp' : 'jpg');
 
 // Nén + tải lên 1 ảnh (bản lớn và bản nhỏ). Trả về { path, thumb, at }.
 export async function uploadEquipmentPhoto(equipmentId, file) {
@@ -75,16 +75,16 @@ export async function uploadEquipmentPhoto(equipmentId, file) {
   bitmap.close?.();
 
   const base = `${equipmentId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  const fullPath = `${base}.${extOf(full)}`;
-  const thumbPath = `${base}-thumb.${extOf(thumb)}`;
+  const fullPath = `${base}.${extensionOf(full)}`;
+  const thumbPath = `${base}-thumb.${extensionOf(thumb)}`;
   const bucket = supabase.storage.from(PHOTO_BUCKET);
 
-  const up1 = await bucket.upload(fullPath, full, { contentType: full.type, cacheControl: '31536000' });
-  if (up1.error) throw up1.error;
-  const up2 = await bucket.upload(thumbPath, thumb, { contentType: thumb.type, cacheControl: '31536000' });
-  if (up2.error) {
+  const fullUpload = await bucket.upload(fullPath, full, { contentType: full.type, cacheControl: '31536000' });
+  if (fullUpload.error) throw fullUpload.error;
+  const thumbUpload = await bucket.upload(thumbPath, thumb, { contentType: thumb.type, cacheControl: '31536000' });
+  if (thumbUpload.error) {
     await bucket.remove([fullPath]);
-    throw up2.error;
+    throw thumbUpload.error;
   }
   return { path: fullPath, thumb: thumbPath, at: new Date().toISOString() };
 }

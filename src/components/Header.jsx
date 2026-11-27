@@ -2,7 +2,7 @@ import React from 'react';
 
 // Thanh trên cùng: logo, chuyển trang (Mượn / Trả, Hư hỏng), thêm thiết bị / thẻ nhớ, tải lại dữ liệu.
 export default function Header({ view, setView, damagedCount, setModalType, loadAllDataFromSupabase }) {
-  const navBtn = (key, label, extra) => (
+  const renderNavButton = (key, label, extra) => (
     <button
       type="button"
       onClick={() => setView(key)}
@@ -26,8 +26,8 @@ export default function Header({ view, setView, damagedCount, setModalType, load
       </div>
 
       <nav className="flex gap-1 bg-slate-950 border border-slate-800 rounded-xl p-1" aria-label="Trang">
-        {navBtn('work', 'Mượn / Trả')}
-        {navBtn(
+        {renderNavButton('work', 'Mượn / Trả')}
+        {renderNavButton(
           'damaged',
           'Hư hỏng',
           damagedCount > 0 && (

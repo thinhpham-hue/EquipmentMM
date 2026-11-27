@@ -63,17 +63,17 @@ export function EquipmentFormFields({ form, setForm, idReadOnly = false, childre
             required
             readOnly={idReadOnly}
             value={form.id}
-            onChange={(e) => setField('id', e.target.value.toUpperCase())}
+            onChange={(event) => setField('id', event.target.value.toUpperCase())}
             placeholder="MM-CAM-S5-1"
             className={`${inputClass} uppercase read-only:opacity-70`}
           />
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-300 mb-1">Danh Mục *</label>
-          <select value={form.category} onChange={(e) => setField('category', e.target.value)} className={inputClass}>
-            {EQUIPMENT_CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.value}
+          <select value={form.category} onChange={(event) => setField('category', event.target.value)} className={inputClass}>
+            {EQUIPMENT_CATEGORIES.map((category) => (
+              <option key={category.value} value={category.value}>
+                {category.value}
               </option>
             ))}
           </select>
@@ -86,7 +86,7 @@ export function EquipmentFormFields({ form, setForm, idReadOnly = false, childre
           type="text"
           required
           value={form.name}
-          onChange={(e) => setField('name', e.target.value)}
+          onChange={(event) => setField('name', event.target.value)}
           placeholder="Lumix S5..."
           className={inputClass}
         />
@@ -99,7 +99,7 @@ export function EquipmentFormFields({ form, setForm, idReadOnly = false, childre
         <input
           type="text"
           value={form.note || ''}
-          onChange={(e) => setField('note', e.target.value)}
+          onChange={(event) => setField('note', event.target.value)}
           placeholder="Chi tiết ghi chú..."
           className={inputClass}
         />
@@ -130,7 +130,7 @@ export function EquipmentFormFields({ form, setForm, idReadOnly = false, childre
                 placeholder="Mã Sub ID"
                 required
                 value={sub.id || ''}
-                onChange={(e) => updateSub(index, 'id', e.target.value.toUpperCase())}
+                onChange={(event) => updateSub(index, 'id', event.target.value.toUpperCase())}
                 className="w-1/3 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white uppercase"
               />
               <input
@@ -138,13 +138,13 @@ export function EquipmentFormFields({ form, setForm, idReadOnly = false, childre
                 placeholder="Tên Sub"
                 required
                 value={sub.name || ''}
-                onChange={(e) => updateSub(index, 'name', e.target.value)}
+                onChange={(event) => updateSub(index, 'name', event.target.value)}
                 className="flex-1 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white"
               />
               <button
                 type="button"
                 onClick={() =>
-                  setForm((prev) => ({ ...prev, subDevices: prev.subDevices.filter((_, i) => i !== index) }))
+                  setForm((prev) => ({ ...prev, subDevices: prev.subDevices.filter((_, subIndex) => subIndex !== index) }))
                 }
                 className="text-rose-400 p-1 hover:text-rose-300"
               >

@@ -14,8 +14,8 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
 
   if (modalType !== 'SD') return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     const formattedId = form.id.trim().toUpperCase();
 
     if (!formattedId) {
@@ -23,7 +23,7 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
       return;
     }
 
-    if (sdCardList.some((c) => c.id === formattedId)) {
+    if (sdCardList.some((card) => card.id === formattedId)) {
       showToast(`Mã thẻ "${formattedId}" đã tồn tại!`, "error");
       return;
     }
@@ -48,8 +48,8 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
     setSdCardList((prev) => [...prev, newCard]);
 
     // 2. Đồng bộ lên Supabase (lỗi sẽ được báo và dữ liệu được tải lại). Giữ form mở nếu lỗi.
-    const ok = await syncToDb([supabase.from('sd_cards').insert([newCard])], `Đã thêm thẻ nhớ ${formattedId} thành công!`);
-    if (ok) {
+    const saved = await syncToDb([supabase.from('sd_cards').insert([newCard])], `Đã thêm thẻ nhớ ${formattedId} thành công!`);
+    if (saved) {
       setModalType(null);
       setForm({ id: '', capacity: '128GB', isVideoCard: true, healthStatus: 'GOOD', note: '' });
     }
@@ -75,7 +75,7 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
               type="text"
               required
               value={form.id}
-              onChange={(e) => setForm({ ...form, id: e.target.value.toUpperCase() })}
+              onChange={(event) => setForm({ ...form, id: event.target.value.toUpperCase() })}
               placeholder="VD: MM-SD-128GB-V30-320"
               className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono uppercase"
             />
@@ -86,7 +86,7 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
               <label className="block text-xs font-semibold text-slate-300 mb-1">Loại Thẻ *</label>
               <select
                 value={form.isVideoCard}
-                onChange={(e) => setForm({ ...form, isVideoCard: e.target.value === 'true' })}
+                onChange={(event) => setForm({ ...form, isVideoCard: event.target.value === 'true' })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
               >
                 <option value="true">Thẻ Quay (Video)</option>
@@ -98,12 +98,12 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
               <label className="block text-xs font-semibold text-slate-300 mb-1">Dung Lượng *</label>
               <select
                 value={form.capacity}
-                onChange={(e) => setForm({ ...form, capacity: e.target.value })}
+                onChange={(event) => setForm({ ...form, capacity: event.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
               >
-                {SD_CAPACITIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
+                {SD_CAPACITIES.map((capacity) => (
+                  <option key={capacity.value} value={capacity.value}>
+                    {capacity.label}
                   </option>
                 ))}
               </select>
@@ -114,7 +114,7 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
             <label className="block text-xs font-semibold text-slate-300 mb-1">Tình Trạng *</label>
             <select
               value={form.healthStatus}
-              onChange={(e) => setForm({ ...form, healthStatus: e.target.value })}
+              onChange={(event) => setForm({ ...form, healthStatus: event.target.value })}
               className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
             >
               <option value="GOOD">Tốt (100%)</option>
@@ -128,7 +128,7 @@ export default function SdModal({ modalType, setModalType, sdCardList, setSdCard
             <input
               type="text"
               value={form.note}
-              onChange={(e) => setForm({ ...form, note: e.target.value })}
+              onChange={(event) => setForm({ ...form, note: event.target.value })}
               placeholder="Chi tiết ghi chú..."
               className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
             />

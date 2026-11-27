@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { todayLocal } from '../utils/Helpers';
 
-const INPUT = 'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500';
+const INPUT_CLASS = 'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500';
 
-const normalizeName = (s) => (s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const normalizeName = (name) => (name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 // Tạo mới (project = null) hoặc sửa dự án (project = dự án đang chọn).
 // App chỉ mount component khi mở modal (key theo dự án), nên mỗi lần mở là form mới.
@@ -31,17 +31,17 @@ export default function ProjectModal({
         }
       : { year: activeYear.toString(), name: '', borrower: '', handoverDate: todayLocal() }
   );
-  const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+  const updateField = (key) => (event) => setForm((prev) => ({ ...prev, [key]: event.target.value }));
 
   const duplicate = projectList.find(
-    (p) =>
-      p.id !== project?.id &&
-      p.year.toString() === form.year &&
-      normalizeName(p.name) === normalizeName(form.name)
+    (otherProject) =>
+      otherProject.id !== project?.id &&
+      otherProject.year.toString() === form.year &&
+      normalizeName(otherProject.name) === normalizeName(form.name)
   );
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = (event) => {
+    event.preventDefault();
     if (duplicate) {
       showToast(`Năm ${form.year} đã có dự án tên "${duplicate.name}"!`, 'error');
       return;
@@ -55,7 +55,7 @@ export default function ProjectModal({
     };
 
     if (isEdit) {
-      setProjectList((prev) => prev.map((p) => (p.id === project.id ? { ...p, ...fields } : p)));
+      setProjectList((prev) => prev.map((existingProject) => (existingProject.id === project.id ? { ...existingProject, ...fields } : existingProject)));
       setActiveYear(fields.year);
       setActiveProjectId(project.id);
       onClose();
@@ -64,12 +64,12 @@ export default function ProjectModal({
       return;
     }
 
-    const newProj = { id: 'PROJ-' + Date.now(), ...fields, items: [] };
-    setProjectList((prev) => [...prev, newProj]);
+    const newProject = { id: 'PROJ-' + Date.now(), ...fields, items: [] };
+    setProjectList((prev) => [...prev, newProject]);
     setActiveYear(fields.year);
-    setActiveProjectId(newProj.id);
+    setActiveProjectId(newProject.id);
     onClose();
-    syncToDb([supabase.from('projects').insert([newProj])], `Đã tạo dự án ${newProj.name}!`);
+    syncToDb([supabase.from('projects').insert([newProject])], `Đã tạo dự án ${newProject.name}!`);
   };
 
   return (
@@ -85,17 +85,17 @@ export default function ProjectModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">Năm Dự Án *</label>
-              <select value={form.year} onChange={set('year')} className={`${INPUT} font-bold`}>
-                {yearsList.map((y) => (
-                  <option key={y} value={y}>
-                    Năm {y}
+              <select value={form.year} onChange={updateField('year')} className={`${INPUT_CLASS} font-bold`}>
+                {yearsList.map((yearOption) => (
+                  <option key={yearOption} value={yearOption}>
+                    Năm {yearOption}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">Ngày Bàn Giao *</label>
-              <input type="date" required value={form.handoverDate} onChange={set('handoverDate')} className={INPUT} />
+              <input type="date" required value={form.handoverDate} onChange={updateField('handoverDate')} className={INPUT_CLASS} />
             </div>
           </div>
 
@@ -106,8 +106,8 @@ export default function ProjectModal({
               required
               placeholder="Dự án 4 - TVC Commercial..."
               value={form.name}
-              onChange={set('name')}
-              className={`${INPUT} ${duplicate ? 'border-rose-500 focus:border-rose-500' : ''}`}
+              onChange={updateField('name')}
+              className={`${INPUT_CLASS} ${duplicate ? 'border-rose-500 focus:border-rose-500' : ''}`}
             />
             {duplicate && (
               <p className="mt-1 text-[11px] text-rose-400">
@@ -124,8 +124,8 @@ export default function ProjectModal({
               required
               placeholder="Chris / Sven / Ha..."
               value={form.borrower}
-              onChange={set('borrower')}
-              className={INPUT}
+              onChange={updateField('borrower')}
+              className={INPUT_CLASS}
             />
           </div>
 

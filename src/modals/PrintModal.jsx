@@ -51,19 +51,19 @@ export default function PrintModal({ modalType, setModalType, activeProject }) {
                   </td>
                 </tr>
               ) : (
-                activeProject.items.map((it, idx) => (
-                  <tr key={it.id || idx} className="border-b border-slate-300">
-                    <td className="border border-slate-300 p-2 text-center">{idx + 1}</td>
+                activeProject.items.map((item, index) => (
+                  <tr key={item.id || index} className="border-b border-slate-300">
+                    <td className="border border-slate-300 p-2 text-center">{index + 1}</td>
                     <td className="border border-slate-300 p-2 font-mono font-bold text-slate-800">
-                      {it.id}
-                      {it.legacyId && <div className="text-[10px] font-normal text-slate-500">Mã cũ: {it.legacyId}</div>}
+                      {item.id}
+                      {item.legacyId && <div className="text-[10px] font-normal text-slate-500">Mã cũ: {item.legacyId}</div>}
                     </td>
-                    <td className="border border-slate-300 p-2 font-semibold">{it.name}</td>
+                    <td className="border border-slate-300 p-2 font-semibold">{item.name}</td>
                     <td className="border border-slate-300 p-2">
-                      {it.itemType === 'SD_CARD' ? 'Thẻ Nhớ' : it.itemType === 'SD_PACK' ? 'Pack Thẻ' : 'Thiết Bị'}
+                      {item.itemType === 'SD_CARD' ? 'Thẻ Nhớ' : item.itemType === 'SD_PACK' ? 'Pack Thẻ' : 'Thiết Bị'}
                     </td>
                     <td className="border border-slate-300 p-2 text-center font-bold">
-                      {it.status === 'BORROWED' ? (
+                      {item.status === 'BORROWED' ? (
                         <span className="text-amber-700">Đang mượn</span>
                       ) : (
                         <span className="text-emerald-700">Đã trả</span>
