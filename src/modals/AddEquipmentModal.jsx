@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { BRANDS, EQUIPMENT_CATEGORIES, FORM_INPUT_CLASS as inputClass, SUB_ROLES, categoryCode } from '../utils/constants';
+import { BRANDS, EQUIPMENT_CATEGORIES, FORM_INPUT_CLASS as inputClass, SUB_ROLES, categoryCode, categoryModelHint } from '../utils/constants';
 import { nextLocalNumber, padNumber, parseEquipmentId, toCodePart } from '../utils/Helpers';
 import { EquipmentModalShell } from './equipment/EquipmentFormParts';
 
@@ -225,7 +225,7 @@ export default function AddEquipmentModal({ onClose, equipmentList, setEquipment
             list="mm-model-options"
             value={model}
             onChange={(e) => setModel(e.target.value)}
-            placeholder="VD: S5 IIX, BLK22, RoadTrip"
+            placeholder={categoryModelHint(category)}
             className={inputClass}
           />
           <datalist id="mm-model-options">

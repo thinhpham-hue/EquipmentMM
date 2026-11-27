@@ -15,8 +15,18 @@ export const EQUIPMENT_CATEGORIES = [
   { value: 'Slider', label: 'Slider', code: 'SLIDER' },
   { value: 'Dock Charge', label: 'Dock Charge', code: 'CHARGE' },
   { value: 'Filter', label: 'Filter & Phụ kiện', code: 'FILTER' },
-  { value: 'CamLink', label: 'CamLink', code: 'LINK' }
+  { value: 'CamLink', label: 'CamLink', code: 'LINK' },
+  // Cáp: MODEL = đầu A + TO + đầu B, VD: MM-CABLE-SMALLRIG-HDMITOMICROHDMI-01
+  {
+    value: 'Cable',
+    label: 'Cable (Dây cáp)',
+    code: 'CABLE',
+    modelHint: 'VD: USB-C to USB-C, HDMI to Micro HDMI, XLR to 3.5'
+  }
 ];
+
+export const categoryModelHint = (cat) =>
+  EQUIPMENT_CATEGORIES.find((c) => c.value === cat)?.modelHint || 'VD: S5 IIX, BLK22, RoadTrip';
 
 export const categoryCode = (cat) => EQUIPMENT_CATEGORIES.find((c) => c.value === cat)?.code || '';
 

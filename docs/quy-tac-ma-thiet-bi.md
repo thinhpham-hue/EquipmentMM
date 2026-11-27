@@ -48,6 +48,7 @@ Ví dụ: `MM-CAM-LUMIX-S5IIX-01`, `MM-WMIC-RODE-PRO-07`, `MM-LENS-LUMIX-S24105-
 | Slider | `SLIDER` |
 | Filter | `FILTER` |
 | CamLink | `LINK` |
+| Cable (dây cáp) | `CABLE` |
 
 Khi thêm danh mục mới, đặt một mã ngắn từ 3 đến 6 chữ và bổ sung vào bảng này.
 
@@ -80,6 +81,13 @@ Hãng lấy theo **chữ in trên máy**. Ví dụ ống kính in "LUMIX" thì g
 - `BLK22`: sạc đơn, `BLK22X2`: sạc đôi
 - `NPF`: pin NP-F550/750/970, `NPFV`: pin Sony NP-FV/FH/FP
 - Sạc có tên model riêng thì dùng tên đó, ví dụ `BQCC55`, `MH25A`.
+
+**Dây cáp:** phần MODEL ghi **đầu A + `TO` + đầu B**. Trong form chỉ cần gõ "USB-C to USB-C", app tự chuyển thành `USBCTOUSBC`.
+- `MM-CABLE-SMALLRIG-HDMITOMICROHDMI-01`: cáp HDMI ra Micro HDMI
+- `MM-CABLE-OEM-USBCTOUSBC-01`: cáp USB-C hai đầu, không rõ hãng
+- `MM-CABLE-OEM-XLRTO35-01`: cáp XLR ra jack 3.5
+- Độ dài (VD: 1m, 30cm) ghi ở **Tên gọi**, không đưa vào mã.
+- Cáp nhỏ, rẻ, dùng chung (như USB-C sạc) có thể gom thành 1 bộ và dán 1 nhãn lên túi đựng.
 
 ## 4. Thiết bị con (bộ nhiều món)
 
