@@ -15,6 +15,13 @@ export const EQUIPMENT_CATEGORIES = [
     code: 'STAND',
     modelHint: 'VD: 280CS, 1004BAC, C-Stand 40'
   },
+  // Softbox / dome / tản sáng gắn đèn. VD: MM-SOFT-GODOX-QRP90-01
+  {
+    value: 'Softbox',
+    label: 'Softbox (Tản sáng)',
+    code: 'SOFT',
+    modelHint: 'VD: QR-P90, Light Dome II, SB-UBW 120'
+  },
   { value: 'Monitor', label: 'Monitor (Màn hình)', code: 'MON' },
   { value: 'Wireless Video', label: 'Wireless Video', code: 'WVID' },
   { value: 'Gimbal', label: 'Gimbal & Grip', code: 'GIMBAL' },

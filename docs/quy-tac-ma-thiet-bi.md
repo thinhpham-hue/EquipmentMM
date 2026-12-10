@@ -50,6 +50,7 @@ Ví dụ: `MM-CAM-LUMIX-S5IIX-01`, `MM-WMIC-RODE-PRO-07`, `MM-LENS-LUMIX-S24105-
 | CamLink | `LINK` |
 | Cable (dây cáp) | `CABLE` |
 | Light Stand (chân đèn, kể cả C-stand) | `STAND` |
+| Softbox (softbox, dome, lantern, tản sáng gắn đèn) | `SOFT` |
 
 Khi thêm danh mục mới, đặt một mã ngắn từ 3 đến 6 chữ và bổ sung vào bảng này.
 

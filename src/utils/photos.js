@@ -22,7 +22,7 @@ export const parsePhotos = (photos) => {
 export const photoUrl = (path) => (path ? supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl : '');
 
 // Đọc ảnh, xoay theo EXIF (ảnh chụp điện thoại), thu nhỏ rồi xuất WebP (trình duyệt không hỗ trợ thì JPEG)
-async function loadBitmap(file) {
+export async function loadBitmap(file) {
   if ('createImageBitmap' in window) {
     try {
       return await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -67,14 +67,14 @@ function toBlob(source, maxSide, quality) {
 
 const extensionOf = (blob) => (blob.type === 'image/webp' ? 'webp' : 'jpg');
 
-// Nén + tải lên 1 ảnh (bản lớn và bản nhỏ). Trả về { path, thumb, at }.
-export async function uploadEquipmentPhoto(equipmentId, file) {
+// Nén + tải lên 1 ảnh (bản lớn và bản nhỏ) vào thư mục folder. Trả về { path, thumb, at }.
+async function uploadPhoto(folder, file) {
   if (!file.type.startsWith('image/')) throw new Error(`${file.name} không phải file ảnh`);
   const bitmap = await loadBitmap(file);
   const [full, thumb] = await Promise.all([toBlob(bitmap, FULL_SIDE, 0.82), toBlob(bitmap, THUMB_SIDE, 0.75)]);
   bitmap.close?.();
 
-  const base = `${equipmentId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const base = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const fullPath = `${base}.${extensionOf(full)}`;
   const thumbPath = `${base}-thumb.${extensionOf(thumb)}`;
   const bucket = supabase.storage.from(PHOTO_BUCKET);
@@ -89,10 +89,50 @@ export async function uploadEquipmentPhoto(equipmentId, file) {
   return { path: fullPath, thumb: thumbPath, at: new Date().toISOString() };
 }
 
-export async function deleteEquipmentPhoto(photo) {
-  const { error } = await supabase.storage.from(PHOTO_BUCKET).remove([photo.path, photo.thumb].filter(Boolean));
+export const uploadEquipmentPhoto = (equipmentId, file) => uploadPhoto(equipmentId, file);
+
+async function deletePhotoFiles(photos) {
+  const paths = photos.flatMap((photo) => [photo.path, photo.thumb]).filter(Boolean);
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
   if (error) throw error;
 }
 
+export const deleteEquipmentPhoto = (photo) => deletePhotoFiles([photo]);
+
 export const saveEquipmentPhotos = (equipmentId, photos) =>
   supabase.from('equipment').update({ photos }).eq('id', equipmentId);
+
+// ----- Ảnh dự án (ảnh soạn đồ) -----
+// Lưu trong cùng bucket, thư mục projects/<id dự án>/. Cột projects.photos: [{ path, thumb, at, source, itemIds }].
+// Thêm / xóa qua hàm SQL (supabase/project_photos.sql) để 2 người thao tác cùng lúc không ghi đè nhau.
+
+// Tải lên nhiều ảnh rồi ghi vào dự án. entries: [{ file, source: 'scan' | 'upload', itemIds? }].
+// Trả về danh sách ảnh mới nhất của dự án. onProgress(số ảnh đã tải xong, tổng).
+export async function addProjectPhotos(projectId, entries, onProgress) {
+  const uploaded = [];
+  try {
+    for (const entry of entries) {
+      const photo = await uploadPhoto(`projects/${projectId}`, entry.file);
+      uploaded.push({ ...photo, source: entry.source || 'upload', itemIds: entry.itemIds || [] });
+      onProgress?.(uploaded.length, entries.length);
+    }
+    const { data, error } = await supabase.rpc('add_project_photos', { p_project_id: projectId, p_photos: uploaded });
+    if (error) throw error;
+    return parsePhotos(data);
+  } catch (error) {
+    // Ghi vào dự án thất bại -> dọn file đã tải để không để rác trong Storage
+    await deletePhotoFiles(uploaded).catch(() => {});
+    throw error;
+  }
+}
+
+export async function removeProjectPhoto(projectId, photo) {
+  const { data, error } = await supabase.rpc('remove_project_photo', { p_project_id: projectId, p_path: photo.path });
+  if (error) throw error;
+  await deletePhotoFiles([photo]).catch(() => {}); // file còn sót cũng không ảnh hưởng dự án
+  return parsePhotos(data);
+}
+
+// Xóa file ảnh khi xóa cả dự án
+export const deleteProjectPhotoFiles = (photos) => deletePhotoFiles(parsePhotos(photos));

@@ -25,6 +25,9 @@ import PrintModal from './modals/PrintModal';
 import SdModal from './modals/SdModal';
 import ReturnCheckModal from './modals/ReturnCheckModal';
 import SdStatusModal from './modals/SdStatusModal';
+import ScanLabelsModal from './modals/ScanLabelsModal';
+import ProjectPhotosModal from './modals/ProjectPhotosModal';
+import { addProjectPhotos, deleteProjectPhotoFiles } from './utils/photos';
 
 // Sắp xếp: Danh mục -> Nhóm cùng loại (phần mã trước số cuối) -> Số thứ tự
 // để các thiết bị cùng loại luôn nằm cạnh nhau
@@ -449,6 +452,24 @@ export default function App() {
     setMobileView('project');
   };
 
+  // ----- Ảnh soạn đồ của dự án -----
+  const updateProjectPhotos = (projectId, photos) =>
+    setProjectList((prev) => prev.map((project) => (project.id === projectId ? { ...project, photos } : project)));
+
+  // Lưu ảnh từ "Quét ảnh" vào dự án (chạy nền sau khi đóng form quét)
+  const saveScanPhotos = async (projectId, entries) => {
+    if (!entries.length) return;
+    const projectName = getProjectName(projectId);
+    try {
+      const photos = await addProjectPhotos(projectId, entries);
+      updateProjectPhotos(projectId, photos);
+      showToast(`Đã lưu ${entries.length} ảnh soạn đồ vào ${projectName}`, 'success');
+    } catch (error) {
+      console.error(error);
+      showToast(`Không lưu được ảnh vào dự án: ${error.message || error}`, 'error');
+    }
+  };
+
   const deleteActiveProject = async () => {
     const project = activeProject;
     if (!project) return;
@@ -464,6 +485,8 @@ export default function App() {
     setModalType(null);
 
     await syncToDb([supabase.rpc('delete_project', { p_project_id: project.id })], `Đã xóa dự án "${project.name}" thành công!`);
+    // Dọn file ảnh soạn đồ của dự án trong Storage (lỗi cũng không ảnh hưởng gì)
+    deleteProjectPhotoFiles(project.photos).catch((error) => console.warn('Không xóa được ảnh dự án', error));
   };
 
   const openEditEquipment = (item) => {
@@ -608,6 +631,30 @@ export default function App() {
         syncToDb={syncToDb}
         showToast={showToast}
       />
+
+      {modalType === 'SCAN_LABELS' && activeProject && (
+        <ScanLabelsModal
+          key={activeProject.id}
+          project={activeProject}
+          equipmentList={equipmentList}
+          sdCardList={sdCardList}
+          onClose={() => setModalType(null)}
+          onBorrow={borrowByIds}
+          onSavePhotos={(entries) => saveScanPhotos(activeProject.id, entries)}
+          getProjectName={getProjectName}
+        />
+      )}
+
+      {modalType === 'PROJECT_PHOTOS' && activeProject && (
+        <ProjectPhotosModal
+          key={activeProject.id}
+          project={activeProject}
+          equipmentList={equipmentList}
+          onClose={() => setModalType(null)}
+          onPhotosChanged={updateProjectPhotos}
+          showToast={showToast}
+        />
+      )}
 
       {modalType === 'SD_STATUS' && sdStatusTarget && (
         <SdStatusModal

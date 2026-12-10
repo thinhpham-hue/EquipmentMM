@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { photoUrl } from '../utils/photos';
 
 // Xem ảnh lớn: mũi tên / phím ← → để chuyển ảnh, Esc hoặc bấm nền để đóng.
-export default function PhotoViewer({ photos, startIndex = 0, title, subtitle, onClose }) {
+// describe(photo): chú thích riêng cho từng ảnh (VD các món nhận ra trong ảnh soạn đồ), thay cho subtitle.
+export default function PhotoViewer({ photos, startIndex = 0, title, subtitle, describe, onClose }) {
   const [index, setIndex] = useState(startIndex);
   const count = photos.length;
   const photo = photos[Math.min(index, count - 1)];
@@ -27,7 +28,7 @@ export default function PhotoViewer({ photos, startIndex = 0, title, subtitle, o
         <div className="min-w-0">
           <div className="font-bold text-white text-sm truncate">{title}</div>
           <div className="font-mono text-[11px] text-blue-400 truncate">
-            {subtitle} {count > 1 && <span className="text-slate-400 ml-1">· Ảnh {index + 1}/{count}</span>}
+            {describe ? describe(photo) : subtitle} {count > 1 && <span className="text-slate-400 ml-1">· Ảnh {index + 1}/{count}</span>}
           </div>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">

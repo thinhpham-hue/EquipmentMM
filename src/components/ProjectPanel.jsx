@@ -23,6 +23,7 @@ const returnChip = (item) => {
 };
 import { dragState, startDrag, endDrag } from '../utils/dragState';
 import ProjectPicker from './project/ProjectPicker';
+import { parsePhotos } from '../utils/photos';
 
 // Gom thẻ nhớ theo lô (tiền tố mã) và chia thành các dải số liên tiếp
 const groupSdByLot = (cards) => {
@@ -146,7 +147,7 @@ export default function ProjectPanel({
     </button>
   );
 
-  const toolButtonClass = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 hover:text-white';
+  const toolButtonClass = 'px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 border border-slate-700 text-slate-200 hover:text-white';
 
   return (
     <section
@@ -188,9 +189,28 @@ export default function ProjectPanel({
                 <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/20 text-indigo-300">{borrowedSd.length} thẻ nhớ</span>
               )}
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center flex-wrap justify-end gap-1.5">
               <button type="button" onClick={() => setModalType('PROJECT_EDIT')} className={toolButtonClass}>
                 Sửa
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalType('SCAN_LABELS')}
+                title="Chụp ảnh đồ đã soạn, app đọc mã trên nhãn và thêm vào show"
+                className={toolButtonClass}
+              >
+                <i className="fa-solid fa-camera mr-1"></i>Quét ảnh
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalType('PROJECT_PHOTOS')}
+                title="Ảnh soạn đồ của dự án: xem, chụp, tải lên"
+                className={toolButtonClass}
+              >
+                <i className="fa-solid fa-images mr-1"></i>Ảnh
+                {parsePhotos(activeProject.photos).length > 0 && (
+                  <span className="ml-1 text-blue-300">{parsePhotos(activeProject.photos).length}</span>
+                )}
               </button>
               <button type="button" onClick={() => setModalType('PRINT')} className={toolButtonClass}>
                 In phiếu
@@ -199,7 +219,7 @@ export default function ProjectPanel({
                 type="button"
                 disabled={!borrowed.length}
                 onClick={() => setModalType('RETURN_CHECK')}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-emerald-500 hover:bg-emerald-400 text-emerald-950 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Nhận trả…
               </button>
