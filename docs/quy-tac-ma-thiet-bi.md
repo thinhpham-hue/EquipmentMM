@@ -49,6 +49,7 @@ Ví dụ: `MM-CAM-LUMIX-S5IIX-01`, `MM-WMIC-RODE-PRO-07`, `MM-LENS-LUMIX-S24105-
 | Filter | `FILTER` |
 | CamLink | `LINK` |
 | Cable (dây cáp) | `CABLE` |
+| Light Stand (chân đèn, kể cả C-stand) | `STAND` |
 
 Khi thêm danh mục mới, đặt một mã ngắn từ 3 đến 6 chữ và bổ sung vào bảng này.
 

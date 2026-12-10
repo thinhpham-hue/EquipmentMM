@@ -8,6 +8,13 @@ export const EQUIPMENT_CATEGORIES = [
   { value: 'Mic', label: 'Mic (Microphone)', code: 'MIC' },
   { value: 'Sound Recorder', label: 'Sound Recorder', code: 'REC' },
   { value: 'Lighting', label: 'Lighting (Đèn)', code: 'LIGHT' },
+  // Chân đèn: đặt cạnh Lighting để trong kho nằm ngay dưới đèn. VD: MM-STAND-GODOX-280CS-01
+  {
+    value: 'Light Stand',
+    label: 'Light Stand (Chân đèn)',
+    code: 'STAND',
+    modelHint: 'VD: 280CS, 1004BAC, C-Stand 40'
+  },
   { value: 'Monitor', label: 'Monitor (Màn hình)', code: 'MON' },
   { value: 'Wireless Video', label: 'Wireless Video', code: 'WVID' },
   { value: 'Gimbal', label: 'Gimbal & Grip', code: 'GIMBAL' },
